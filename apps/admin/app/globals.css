@@ -12,3 +12,63 @@ select,
 textarea {
   font-family: var(--font-sarabun), 'TH Sarabun New', 'Sarabun', system-ui, sans-serif;
 }
+
+.admin-login-shell {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.25rem clamp(1.25rem, 4vw, 3.75rem);
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #164ea6;
+}
+
+.admin-login-grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1220px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 415px);
+  align-items: center;
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.admin-login-hero {
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1.5rem;
+  max-width: 540px;
+  padding-bottom: clamp(2.5rem, 8vh, 5.5rem);
+}
+
+.admin-login-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 24px 60px rgba(15, 35, 80, 0.16),
+    0 6px 20px rgba(15, 23, 42, 0.05);
+  padding: 2.5rem 2.2rem 2rem;
+}
+
+@media (max-width: 900px) {
+  .admin-login-grid {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+  }
+
+  .admin-login-hero {
+    padding-bottom: 0;
+  }
+
+  .admin-login-card {
+    padding: 2rem 1.5rem 1.75rem;
+  }
+}
