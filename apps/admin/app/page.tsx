@@ -28,10 +28,9 @@ const HERO_TRUST_ITEMS = [
   {
     title: 'ปลอดภัย มั่นใจ',
     desc: 'ด้วยระบบมาตรฐานโรงเรียน',
-    bg: '#DBEAFE',
     color: '#1D63ED',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z" />
       </svg>
     ),
@@ -39,10 +38,9 @@ const HERO_TRUST_ITEMS = [
   {
     title: 'จ่ายง่าย รวดเร็ว',
     desc: 'แตะจ่ายได้ทันที',
-    bg: '#D1FAE5',
     color: '#059669',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
       </svg>
     ),
@@ -50,10 +48,9 @@ const HERO_TRUST_ITEMS = [
   {
     title: 'ตรวจสอบได้',
     desc: 'ดูประวัติการใช้จ่ายได้ตลอดเวลา',
-    bg: '#FEF3C7',
     color: '#D97706',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="4" y="13" width="3.5" height="7" rx="1" />
         <rect x="10.25" y="8" width="3.5" height="12" rx="1" />
         <rect x="16.5" y="4" width="3.5" height="16" rx="1" />
@@ -63,10 +60,9 @@ const HERO_TRUST_ITEMS = [
   {
     title: 'ใช้งานได้ทุกที่ทุกเวลา',
     desc: 'นักเรียน ผู้ปกครอง และร้านค้า',
-    bg: '#EDE9FE',
     color: '#7C3AED',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
       </svg>
     ),
@@ -424,7 +420,7 @@ export default function LandingPage() {
                 >
                   <span
                     className="landing-strip-icon"
-                    style={{ backgroundColor: item.bg, color: item.color }}
+                    style={{ color: item.color }}
                   >
                     {item.icon}
                   </span>
