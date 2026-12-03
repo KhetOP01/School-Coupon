@@ -3,13 +3,12 @@
 import { FormEvent, useEffect, useState } from 'react';
 
 interface LoginFormProps {
-  isLoggedOut: boolean;
   hasSessionError: boolean;
 }
 
 const REMEMBERED_USERNAME_KEY = 'school_coupon_admin_remembered_username';
 
-export default function LoginForm({ isLoggedOut, hasSessionError }: LoginFormProps) {
+export default function LoginForm({ hasSessionError }: LoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -110,29 +109,6 @@ export default function LoginForm({ isLoggedOut, hasSessionError }: LoginFormPro
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {isLoggedOut && !errorMessage && (
-        <div
-          style={{
-            background: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            borderRadius: '11px',
-            padding: '0.72rem 0.95rem',
-            color: '#065f46',
-            fontSize: '0.84rem',
-            fontWeight: 500,
-            marginBottom: '1.1rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.55rem',
-          }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style={{ flexShrink: 0 }}>
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-          </svg>
-          <span>คุณได้ออกจากระบบเรียบร้อยแล้ว</span>
-        </div>
-      )}
-
       {errorMessage && (
         <div
           role="alert"
@@ -205,7 +181,7 @@ export default function LoginForm({ isLoggedOut, hasSessionError }: LoginFormPro
                 setErrorMessage(null);
               }
             }}
-            placeholder="ชื่อผู้ใช้งาน (Username)"
+            placeholder="ชื่อผู้ใช้ / รหัสเจ้าหน้าที่"
             disabled={loading}
             style={{
               width: '100%',
