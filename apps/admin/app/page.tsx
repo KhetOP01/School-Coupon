@@ -261,7 +261,7 @@ const AUDIENCE_CARDS = [
     points: [
       'ออกบัตร RFID ทดแทนและโอนยอดเงินอัตโนมัติ',
       'จัดการข้อมูลนักเรียน ล็อค และร้านค้าในระบบ',
-      'อนุมัติยอดโอนร้านค้าประจำวันรอบ T+1',
+      'อนุมัติยอดโอนร้านค้าประจำวัน',
     ],
   },
 ];
@@ -270,44 +270,99 @@ const SAFETY_PILLARS = [
   {
     title: 'จำกัดวงเงินรายวัน',
     desc: 'ผู้ปกครองกำหนดเพดานการใช้จ่ายต่อวันของบุตรหลานได้ล่วงหน้า ช่วยฝึกวินัยทางการเงิน',
-    bg: '#DBEAFE',
-    color: '#2563EB',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.1 13.4L7.5 12l1.4-1.4 2 2 4.2-4.2 1.4 1.4-5.6 5.6z" />
+    cornerIllustration: (
+      <svg width="68" height="68" viewBox="15 9 64 64" fill="none" aria-hidden="true">
+        {/* Tilted Blue Limit Wallet/Card */}
+        <g transform="translate(22, 12) rotate(7)">
+          <rect x="0" y="0" width="48" height="36" rx="8" fill="#2563EB" />
+          <rect x="6" y="7" width="12" height="9" rx="2.5" fill="#FCD34D" />
+          <rect x="6" y="21" width="26" height="4" rx="2" fill="#93C5FD" />
+          <rect x="6" y="28" width="18" height="3" rx="1.5" fill="#BFDBFE" />
+        </g>
+        {/* Check Badge */}
+        <g transform="translate(46, 40)">
+          <circle cx="15" cy="15" r="14" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.4" />
+          <path d="M9.5 15.5l3.5 3.5 7-7" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
       </svg>
     ),
   },
   {
     title: 'อายัดบัตรหายทันที',
     desc: 'หากบัตร RFID สูญหาย สามารถอายัดจากมือถือและให้โรงเรียนออกบัตรใหม่พร้อมยอดเงินเดิม',
-    bg: '#FEF3C7',
-    color: '#D97706',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+    cornerIllustration: (
+      <svg width="68" height="68" viewBox="15 5 64 64" fill="none" aria-hidden="true">
+        {/* Tilted RFID Card */}
+        <g transform="translate(20, 11) rotate(-6)">
+          <rect x="0" y="0" width="46" height="32" rx="7" fill="#3B82F6" />
+          <rect x="6" y="8" width="10" height="8" rx="2" fill="#DBEAFE" />
+          <path d="M25 12c2.5 2 2.5 6 0 8M30 9.5c4 3.5 4 9.5 0 13" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+        </g>
+        {/* Amber Padlock Badge */}
+        <g transform="translate(45, 32)">
+          <path
+            d="M8 14V10a7 7 0 0 1 14 0v4"
+            stroke="#1E3A8A"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <rect x="3" y="13" width="24" height="20" rx="6" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="15" cy="22" r="2.5" fill="#FFFFFF" />
+          <path d="M15 24v3.5" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
       </svg>
     ),
   },
   {
     title: 'ขายต่อเนื่องแม้ออฟไลน์',
     desc: 'มีระบบตรวจสอบสถานะบัตรและจำกัดยอดออฟไลน์ไม่เกิน 12 ชั่วโมงตามกติกาความปลอดภัย',
-    bg: '#E0E7FF',
-    color: '#1D4ED8',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M4 18h3v-6H4v6zm5.5 0h3V8h-3v10zM15 18h3V4h-3v14zm4.5 0h1.5v-3h-1.5v3z" />
+    cornerIllustration: (
+      <svg width="68" height="68" viewBox="14 9 64 64" fill="none" aria-hidden="true">
+        {/* Tilted Terminal / Signal Screen */}
+        <g transform="translate(21, 12) rotate(6)">
+          <rect x="0" y="0" width="50" height="38" rx="7" fill="#1E3A8A" />
+          <rect x="4" y="4" width="42" height="30" rx="4" fill="#FFFFFF" />
+          <rect x="10" y="20" width="6" height="9" rx="1.8" fill="#93C5FD" />
+          <rect x="19" y="15" width="6" height="14" rx="1.8" fill="#3B82F6" />
+          <rect x="28" y="9" width="6" height="20" rx="1.8" fill="#1D4ED8" />
+        </g>
+        {/* Green Verified Shield */}
+        <g transform="translate(50, 40)">
+          <path
+            d="M13 2L24 6.2v8.2c0 6.8-4.6 12.6-11 14.6C6.6 27 2 21.2 2 14.4V6.2L13 2z"
+            fill="#10B981"
+            stroke="#FFFFFF"
+            strokeWidth="2.2"
+          />
+          <path d="M8.5 14.8l3.2 3.2 6.5-6.5" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
       </svg>
     ),
   },
   {
     title: 'โปร่งใสตรวจสอบได้',
-    desc: 'บันทึกทุกรายการเติมเงิน ชำระเงิน ยกเลิกบิล และอนุมัติยอดโอน T+1 ตรวจสอบย้อนหลังได้ครบ',
-    bg: '#D1FAE5',
-    color: '#059669',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+    desc: 'บันทึกทุกรายการเติมเงิน ชำระเงิน ยกเลิกบิล และอนุมัติยอดโอน ตรวจสอบย้อนหลังได้ครบ',
+    cornerIllustration: (
+      <svg width="68" height="68" viewBox="13 8 64 64" fill="none" aria-hidden="true">
+        {/* Tilted Audit Document */}
+        <g transform="translate(22, 10) rotate(6)">
+          <rect x="0" y="0" width="44" height="52" rx="8" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2" />
+          <rect x="0" y="0" width="44" height="14" rx="7" fill="#2563EB" />
+          <rect x="8" y="21" width="26" height="4" rx="2" fill="#CBD5E1" />
+          <rect x="8" y="29" width="20" height="4" rx="2" fill="#E2E8F0" />
+          <rect x="8" y="37" width="24" height="4" rx="2" fill="#CBD5E1" />
+        </g>
+        {/* Green Verified Shield */}
+        <g transform="translate(49, 41)">
+          <path
+            d="M13 2L24 6.2v8.2c0 6.8-4.6 12.6-11 14.6C6.6 27 2 21.2 2 14.4V6.2L13 2z"
+            fill="#10B981"
+            stroke="#FFFFFF"
+            strokeWidth="2.2"
+          />
+          <path d="M8.5 14.8l3.2 3.2 6.5-6.5" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
       </svg>
     ),
   },
@@ -362,11 +417,14 @@ export default function LandingPage() {
       <main id="top">
         {/* Top Hero Section with Single Unified Cafeteria + Student + Merchant Photo */}
         <section className="landing-hero-v2">
-          <img
-            src="/admin/hero-scene.jpg"
-            alt="นักเรียนแตะบัตร RFID ชำระค่าอาหารกับร้านค้าในโรงอาหาร"
-            className="landing-hero-bg-img"
-          />
+          <picture className="landing-hero-bg-picture">
+            <source media="(max-width: 768px)" srcSet="/admin/hero-scene-mobile.jpg" />
+            <img
+              src="/admin/hero-scene.jpg"
+              alt="นักเรียนแตะบัตร RFID ชำระค่าอาหารกับร้านค้าในโรงอาหาร"
+              className="landing-hero-bg-img"
+            />
+          </picture>
 
           {/* Soft Left White Fade so Headline Stays Crisp */}
           <div className="landing-hero-scrim" aria-hidden="true" />
@@ -384,26 +442,19 @@ export default function LandingPage() {
 
               <div className="landing-cta-group">
                 <Link href="/admin/login" className="landing-btn-primary-v2">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z" />
                   </svg>
-                  <span style={{ textAlign: 'left', lineHeight: 1.15 }}>
-                    <span style={{ display: 'block', fontSize: '0.92rem' }}>เข้าสู่ระบบเจ้าหน้าที่</span>
-                    <span style={{ display: 'block', fontSize: '0.78rem', opacity: 0.92 }}>
+                  <span style={{ textAlign: 'left', lineHeight: 1.2 }}>
+                    <span style={{ display: 'block', fontSize: '1.08rem' }}>เข้าสู่ระบบเจ้าหน้าที่</span>
+                    <span style={{ display: 'block', fontSize: '0.86rem', opacity: 0.92 }}>
                       (Web Admin)
                     </span>
                   </span>
-                  <span aria-hidden="true" style={{ marginLeft: '0.35rem' }}>
+                  <span aria-hidden="true" style={{ marginLeft: '0.5rem', fontSize: '1.2rem' }}>
                     →
                   </span>
                 </Link>
-
-                <a href="#roles" className="landing-btn-secondary-v2">
-                  <span className="landing-play-circle" aria-hidden="true">
-                    ▶
-                  </span>
-                  <span>ดูวิธีการใช้งาน →</span>
-                </a>
               </div>
             </div>
           </div>
@@ -683,13 +734,7 @@ export default function LandingPage() {
             <div className="landing-safety-grid">
               {SAFETY_PILLARS.map((item) => (
                 <div key={item.title} className="landing-safety-card">
-                  <div
-                    className="landing-safety-icon-badge"
-                    style={{ backgroundColor: item.bg, color: item.color }}
-                    aria-hidden="true"
-                  >
-                    {item.icon}
-                  </div>
+                  <div className="landing-safety-deco">{item.cornerIllustration}</div>
                   <h3 className="landing-safety-title">{item.title}</h3>
                   <p className="landing-safety-desc">{item.desc}</p>
                 </div>
