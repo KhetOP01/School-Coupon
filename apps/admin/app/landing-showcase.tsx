@@ -58,21 +58,28 @@ const ROLE_DATA: RoleShowcaseData[] = [
     softBg: '#EFF6FF',
     mascotSrc: '/admin/mascot-hero.png',
     mascotAlt: 'มาสคอตเจ้าหน้าที่โรงเรียน School Coupon',
-    title: 'ศูนย์กลางบริหารจัดการบัตร นักเรียน ร้านค้า และสรุปยอดโอน T+1',
+    title: 'ศูนย์กลางบริหารจัดการบัตร นักเรียน ร้านค้า และสรุปยอดโอน',
     description:
       'ระบบหลังบ้านสำหรับเจ้าหน้าที่และฝ่ายการเงิน จัดการนักเรียน ออกบัตร RFID ทดแทน และอนุมัติโอนยอดร้านค้าอย่างโปร่งใส',
     highlights: [
       'จัดการข้อมูลนักเรียน บัตร RFID และการออกบัตรใหม่แทนใบเก่าที่หาย',
       'ปิดยอดคืนเงินคงเหลือกรณีนักเรียนย้ายออกได้ในหน้าเดียว',
       'จัดการล็อคร้านค้าในโรงอาหารและสิทธิ์ผู้ใช้งาน (Admin / Staff)',
-      'ตรวจสอบสรุปยอดขายประจำวันและกดอนุมัติโอนยอดรอบ T+1',
+      'ตรวจสอบสรุปยอดขายประจำวันและกดอนุมัติโอนยอด',
     ],
   },
 ];
 
 export default function LandingShowcase() {
   const [selectedRole, setSelectedRole] = useState<RoleKey>('parent');
+  const [animRun, setAnimRun] = useState(0);
   const active = ROLE_DATA.find((item) => item.key === selectedRole) ?? ROLE_DATA[0];
+
+  function handleSelectRole(key: RoleKey) {
+    if (key === selectedRole) return;
+    setSelectedRole(key);
+    setAnimRun((n) => n + 1);
+  }
 
   return (
     <section id="roles" className="landing-roles-section">
@@ -172,7 +179,7 @@ export default function LandingShowcase() {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setSelectedRole(item.key)}
+                  onClick={() => handleSelectRole(item.key)}
                   className={`landing-tab-btn ${isActive ? 'is-active' : ''}`}
                   style={
                     isActive
@@ -251,7 +258,10 @@ export default function LandingShowcase() {
             </svg>
           </div>
 
-          <div className="landing-showcase-card-v2">
+          <div
+            key={`${selectedRole}-${animRun}`}
+            className={`landing-showcase-card-v2 ${animRun > 0 ? 'is-pulling' : ''}`}
+          >
             {/* Top-Right Yellow Card Sparkles */}
             <svg
               className="landing-card-corner-sparkles"
@@ -287,6 +297,31 @@ export default function LandingShowcase() {
             </div>
 
             <div className="landing-showcase-right-v2">
+              {animRun > 0 && (
+                <svg
+                  className="landing-pull-fx"
+                  width="92"
+                  height="96"
+                  viewBox="0 0 92 96"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  {/* Elastic Pull Ribbon Connecting Card to Running Mascot */}
+                  <path
+                    d="M4 50 Q 34 44, 72 52"
+                    stroke={active.accent}
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeDasharray="6 5"
+                  />
+                  {/* Motion Wind & Dust Streaks */}
+                  <path d="M10 26H38" stroke="#60A5FA" strokeWidth="3" strokeLinecap="round" />
+                  <path d="M2 38H30" stroke="#93C5FD" strokeWidth="2.6" strokeLinecap="round" />
+                  <path d="M14 70H42" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
+                  <circle cx="24" cy="80" r="3.5" fill="#FDE68A" />
+                  <circle cx="38" cy="84" r="2.5" fill="#93C5FD" />
+                </svg>
+              )}
               <img
                 src={active.mascotSrc}
                 alt={active.mascotAlt}
