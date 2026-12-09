@@ -26,44 +26,59 @@ function BrandForkSpoonLogo() {
 
 const HERO_TRUST_ITEMS = [
   {
-    title: 'ปลอดภัย มั่นใจ',
-    desc: 'ด้วยระบบมาตรฐานโรงเรียน',
-    color: '#1D63ED',
+    title: 'ปลอดภัย มั่นใจได้',
+    desc: 'ด้วยระบบที่ได้มาตรฐาน',
     icon: (
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z" />
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path
+          d="M24 4L8 10.5v11.8c0 10.2 6.8 19.6 16 22.7 9.2-3.1 16-12.5 16-22.7V10.5L24 4z"
+          fill="#2563EB"
+        />
+        <path
+          d="M17.5 24.5l4.5 4.5 9-9"
+          stroke="#FFFFFF"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     ),
   },
   {
-    title: 'จ่ายง่าย รวดเร็ว',
-    desc: 'แตะจ่ายได้ทันที',
-    color: '#059669',
+    title: 'เติมเงินง่าย',
+    desc: 'ผ่านช่องทางที่หลากหลาย',
     icon: (
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+      <svg width="52" height="48" viewBox="0 0 52 48" fill="none" aria-hidden="true">
+        <rect x="6" y="11" width="32" height="24" rx="5" fill="#2563EB" />
+        <path d="M10 11l20-5a3 3 0 0 1 3.7 2.2L35 11H10z" fill="#60A5FA" />
+        <rect x="26" y="20" width="12" height="7" rx="3" fill="#93C5FD" />
+        <circle cx="38" cy="34" r="9" fill="#65A30D" stroke="#FFFFFF" strokeWidth="2.2" />
+        <path d="M38 30v8M34 34h8" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
       </svg>
     ),
   },
   {
-    title: 'ตรวจสอบได้',
-    desc: 'ดูประวัติการใช้จ่ายได้ตลอดเวลา',
-    color: '#D97706',
+    title: 'ใช้คูปองสะดวก',
+    desc: 'แค่มีบัตร ก็ใช้ได้ทันที',
     icon: (
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <rect x="4" y="13" width="3.5" height="7" rx="1" />
-        <rect x="10.25" y="8" width="3.5" height="12" rx="1" />
-        <rect x="16.5" y="4" width="3.5" height="16" rx="1" />
+      <svg width="52" height="48" viewBox="0 0 52 48" fill="none" aria-hidden="true">
+        <rect x="6" y="10" width="34" height="24" rx="5" fill="#2563EB" />
+        <rect x="6" y="15" width="34" height="5" fill="#93C5FD" />
+        <rect x="11" y="24" width="10" height="4" rx="1.5" fill="#DBEAFE" />
+        <circle cx="39" cy="33" r="9" fill="#65A30D" stroke="#FFFFFF" strokeWidth="2.2" />
+        <path d="M39 29v8M35 33h8" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
       </svg>
     ),
   },
   {
-    title: 'ใช้งานได้ทุกที่ทุกเวลา',
-    desc: 'นักเรียน ผู้ปกครอง และร้านค้า',
-    color: '#7C3AED',
+    title: 'ตรวจสอบยอดได้ทันที',
+    desc: 'ผ่านเว็บไซต์หรือแอปพลิเคชัน',
     icon: (
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <rect x="6" y="29" width="6.5" height="12" rx="3.2" fill="#60A5FA" />
+        <rect x="16" y="22" width="6.5" height="19" rx="3.2" fill="#3B82F6" />
+        <rect x="26" y="15" width="6.5" height="26" rx="3.2" fill="#2563EB" />
+        <rect x="36" y="8" width="6.5" height="33" rx="3.2" fill="#1D4ED8" />
       </svg>
     ),
   },
@@ -72,8 +87,8 @@ const HERO_TRUST_ITEMS = [
 const HOW_IT_WORKS_STEPS = [
   {
     step: 1,
-    title: 'เติมเงินผ่าน PromptPay',
-    desc: 'ผู้ปกครองเติมเงินเข้าคูปอง ผ่าน PromptPay ได้อย่างสะดวก',
+    title: 'ผู้ปกครองเติมเงิน',
+    desc: 'ผ่านแอป เพื่อเติมเงินให้บุตรหลาน',
     illustration: (
       <svg width="160" height="104" viewBox="0 0 160 104" fill="none" aria-hidden="true">
         {/* Smartphone Body */}
@@ -108,8 +123,8 @@ const HOW_IT_WORKS_STEPS = [
   },
   {
     step: 2,
-    title: 'แตะบัตรที่เครื่อง',
-    desc: 'นักเรียนแตะบัตรที่เครื่องในโรงอาหาร',
+    title: 'นักเรียนใช้คูปอง',
+    desc: 'นำบัตรคูปองจ่ายที่ร้านค้าในโรงเรียน',
     illustration: (
       <svg width="170" height="104" viewBox="0 0 170 104" fill="none" aria-hidden="true">
         {/* Stainless Steel Terminal */}
@@ -137,8 +152,8 @@ const HOW_IT_WORKS_STEPS = [
   },
   {
     step: 3,
-    title: 'ใช้จ่ายได้ทันที',
-    desc: 'ซื้อสินค้าได้อย่างรวดเร็ว ไม่ต้องพกเงินสด',
+    title: 'ร้านค้ารับชำระ',
+    desc: 'ระบบจะตัดยอดอัตโนมัติอย่างรวดเร็ว',
     illustration: (
       <svg width="180" height="104" viewBox="0 0 180 104" fill="none" aria-hidden="true">
         {/* Wooden Tray */}
@@ -158,211 +173,6 @@ const HOW_IT_WORKS_STEPS = [
         <circle cx="125" cy="60" r="3.5" fill="#22C55E" />
         {/* Sparkles */}
         <path d="M148 24L153 16M156 30L164 26M157 38L165 39" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-];
-
-const AUDIENCE_CARDS = [
-  {
-    title: 'สำหรับผู้ปกครอง',
-    subtitle: 'เติมเงินง่าย ดูการใช้จ่ายของลูกได้ตลอด',
-    bg: '#FFFFFF',
-    border: '#E2E8F0',
-    accent: '#059669',
-    cornerIllustration: (
-      <svg width="92" height="92" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-        {/* Yellow Sparkles Top-Left */}
-        <path d="M8 22L16 14M6 34L17 31M10 45L19 46" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
-        {/* Tilted Smartphone */}
-        <g transform="translate(26, 8) rotate(8)">
-          <rect x="0" y="0" width="52" height="76" rx="11" fill="#2563EB" />
-          <rect x="4" y="5" width="44" height="66" rx="8" fill="#EFF6FF" />
-          <rect x="17" y="7" width="18" height="3" rx="1.5" fill="#BFDBFE" />
-          <rect x="11" y="21" width="30" height="30" rx="8" fill="#3B82F6" />
-          <path
-            d="M21 27v6a2 2 0 0 0 4 0v-6M23 27v16M30 27c-1.5 0-2.5 1.4-2.5 3.4 0 1.4.6 2.6 1.5 3V43h2V27h-1z"
-            stroke="#FFFFFF"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-        {/* Green Shield Badge */}
-        <g transform="translate(56, 56)">
-          <path
-            d="M14 2L26 6.5v8.8c0 7.2-5 13.4-12 15.5C7 28.7 2 22.5 2 15.3V6.5L14 2z"
-            fill="#10B981"
-            stroke="#FFFFFF"
-            strokeWidth="2.2"
-          />
-          <path d="M9 15.5l3.5 3.5 7-7" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-      </svg>
-    ),
-    points: [
-      'เติมเงินผ่าน PromptPay QR ฟรีค่าธรรมเนียม',
-      'ดูรายการใช้จ่ายย้อนหลังรายวัน เดือน และปี',
-      'ตั้งวงเงินต่อวันและอายัดบัตรหายได้ทันที',
-    ],
-  },
-  {
-    title: 'สำหรับร้านค้าโรงอาหาร',
-    subtitle: 'ขายคล่อง แตะจ่ายไว ไม่ต้องเตรียมเงินทอน',
-    bg: '#FFFFFF',
-    border: '#E2E8F0',
-    accent: '#D97706',
-    cornerIllustration: (
-      <img
-        src="/admin/bento-vendor-chef.png"
-        alt="พ่อครัวร้านค้าโรงอาหาร"
-        className="landing-bento-chef-img"
-      />
-    ),
-    points: [
-      'รับชำระผ่านบัตร RFID เร็วทันช่วงพักเที่ยง',
-      'ขายแบบออฟไลน์ได้เมื่อสัญญาณขาดช่วง',
-      'สรุปยอดขายรายวันโปร่งใส รับเงินเต็ม 100%',
-    ],
-  },
-  {
-    title: 'สำหรับเจ้าหน้าที่โรงเรียน',
-    subtitle: 'จัดการครบ จบในหน้า Web Admin เดียว',
-    bg: '#FFFFFF',
-    border: '#E2E8F0',
-    accent: '#1D63ED',
-    cornerIllustration: (
-      <svg width="96" height="92" viewBox="0 0 100 92" fill="none" aria-hidden="true">
-        {/* Yellow Sparkles */}
-        <path d="M8 22L16 14M6 34L17 31M10 44L19 45" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
-        {/* Tilted Laptop */}
-        <g transform="translate(22, 16) rotate(7)">
-          <rect x="4" y="0" width="60" height="42" rx="6" fill="#1E3A8A" />
-          <rect x="8" y="4" width="52" height="34" rx="3" fill="#FFFFFF" />
-          {/* Bar chart inside laptop */}
-          <rect x="16" y="21" width="7" height="11" rx="2" fill="#93C5FD" />
-          <rect x="27" y="15" width="7" height="17" rx="2" fill="#3B82F6" />
-          <rect x="38" y="10" width="7" height="22" rx="2" fill="#1D4ED8" />
-          {/* Laptop base */}
-          <path d="M0 44h68l4 7H-4l4-7z" fill="#94A3B8" />
-        </g>
-        {/* Green Shield Badge */}
-        <g transform="translate(64, 52)">
-          <path
-            d="M14 2L26 6.5v8.8c0 7.2-5 13.4-12 15.5C7 28.7 2 22.5 2 15.3V6.5L14 2z"
-            fill="#10B981"
-            stroke="#FFFFFF"
-            strokeWidth="2.2"
-          />
-          <path d="M9 15.5l3.5 3.5 7-7" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-      </svg>
-    ),
-    points: [
-      'ออกบัตร RFID ทดแทนและโอนยอดเงินอัตโนมัติ',
-      'จัดการข้อมูลนักเรียน ล็อค และร้านค้าในระบบ',
-      'อนุมัติยอดโอนร้านค้าประจำวัน',
-    ],
-  },
-];
-
-const SAFETY_PILLARS = [
-  {
-    title: 'จำกัดวงเงินรายวัน',
-    desc: 'ผู้ปกครองกำหนดเพดานการใช้จ่ายต่อวันของบุตรหลานได้ล่วงหน้า ช่วยฝึกวินัยทางการเงิน',
-    cornerIllustration: (
-      <svg width="68" height="68" viewBox="15 9 64 64" fill="none" aria-hidden="true">
-        {/* Tilted Blue Limit Wallet/Card */}
-        <g transform="translate(22, 12) rotate(7)">
-          <rect x="0" y="0" width="48" height="36" rx="8" fill="#2563EB" />
-          <rect x="6" y="7" width="12" height="9" rx="2.5" fill="#FCD34D" />
-          <rect x="6" y="21" width="26" height="4" rx="2" fill="#93C5FD" />
-          <rect x="6" y="28" width="18" height="3" rx="1.5" fill="#BFDBFE" />
-        </g>
-        {/* Check Badge */}
-        <g transform="translate(46, 40)">
-          <circle cx="15" cy="15" r="14" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.4" />
-          <path d="M9.5 15.5l3.5 3.5 7-7" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-      </svg>
-    ),
-  },
-  {
-    title: 'อายัดบัตรหายทันที',
-    desc: 'หากบัตร RFID สูญหาย สามารถอายัดจากมือถือและให้โรงเรียนออกบัตรใหม่พร้อมยอดเงินเดิม',
-    cornerIllustration: (
-      <svg width="68" height="68" viewBox="15 5 64 64" fill="none" aria-hidden="true">
-        {/* Tilted RFID Card */}
-        <g transform="translate(20, 11) rotate(-6)">
-          <rect x="0" y="0" width="46" height="32" rx="7" fill="#3B82F6" />
-          <rect x="6" y="8" width="10" height="8" rx="2" fill="#DBEAFE" />
-          <path d="M25 12c2.5 2 2.5 6 0 8M30 9.5c4 3.5 4 9.5 0 13" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-        </g>
-        {/* Amber Padlock Badge */}
-        <g transform="translate(45, 32)">
-          <path
-            d="M8 14V10a7 7 0 0 1 14 0v4"
-            stroke="#1E3A8A"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <rect x="3" y="13" width="24" height="20" rx="6" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2" />
-          <circle cx="15" cy="22" r="2.5" fill="#FFFFFF" />
-          <path d="M15 24v3.5" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
-        </g>
-      </svg>
-    ),
-  },
-  {
-    title: 'ขายต่อเนื่องแม้ออฟไลน์',
-    desc: 'มีระบบตรวจสอบสถานะบัตรและจำกัดยอดออฟไลน์ไม่เกิน 12 ชั่วโมงตามกติกาความปลอดภัย',
-    cornerIllustration: (
-      <svg width="68" height="68" viewBox="14 9 64 64" fill="none" aria-hidden="true">
-        {/* Tilted Terminal / Signal Screen */}
-        <g transform="translate(21, 12) rotate(6)">
-          <rect x="0" y="0" width="50" height="38" rx="7" fill="#1E3A8A" />
-          <rect x="4" y="4" width="42" height="30" rx="4" fill="#FFFFFF" />
-          <rect x="10" y="20" width="6" height="9" rx="1.8" fill="#93C5FD" />
-          <rect x="19" y="15" width="6" height="14" rx="1.8" fill="#3B82F6" />
-          <rect x="28" y="9" width="6" height="20" rx="1.8" fill="#1D4ED8" />
-        </g>
-        {/* Green Verified Shield */}
-        <g transform="translate(50, 40)">
-          <path
-            d="M13 2L24 6.2v8.2c0 6.8-4.6 12.6-11 14.6C6.6 27 2 21.2 2 14.4V6.2L13 2z"
-            fill="#10B981"
-            stroke="#FFFFFF"
-            strokeWidth="2.2"
-          />
-          <path d="M8.5 14.8l3.2 3.2 6.5-6.5" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-      </svg>
-    ),
-  },
-  {
-    title: 'โปร่งใสตรวจสอบได้',
-    desc: 'บันทึกทุกรายการเติมเงิน ชำระเงิน ยกเลิกบิล และอนุมัติยอดโอน ตรวจสอบย้อนหลังได้ครบ',
-    cornerIllustration: (
-      <svg width="68" height="68" viewBox="13 8 64 64" fill="none" aria-hidden="true">
-        {/* Tilted Audit Document */}
-        <g transform="translate(22, 10) rotate(6)">
-          <rect x="0" y="0" width="44" height="52" rx="8" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2" />
-          <rect x="0" y="0" width="44" height="14" rx="7" fill="#2563EB" />
-          <rect x="8" y="21" width="26" height="4" rx="2" fill="#CBD5E1" />
-          <rect x="8" y="29" width="20" height="4" rx="2" fill="#E2E8F0" />
-          <rect x="8" y="37" width="24" height="4" rx="2" fill="#CBD5E1" />
-        </g>
-        {/* Green Verified Shield */}
-        <g transform="translate(49, 41)">
-          <path
-            d="M13 2L24 6.2v8.2c0 6.8-4.6 12.6-11 14.6C6.6 27 2 21.2 2 14.4V6.2L13 2z"
-            fill="#10B981"
-            stroke="#FFFFFF"
-            strokeWidth="2.2"
-          />
-          <path d="M8.5 14.8l3.2 3.2 6.5-6.5" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
       </svg>
     ),
   },
@@ -460,191 +270,129 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Floating White 4-Pillar Trust Bar overlapping bottom of Hero */}
-        <section className="landing-floating-strip-wrap">
+        {/* Floating Stats Bar */}
+        <section className="landing-stats-wrap" aria-label="สถิติการใช้งานระบบ">
           <div className="landing-container">
-            <div className="landing-floating-strip">
-              {HERO_TRUST_ITEMS.map((item, idx) => (
-                <div
-                  key={item.title}
-                  className={`landing-strip-item ${idx > 0 ? 'has-divider' : ''}`}
-                >
-                  <span
-                    className="landing-strip-icon"
-                    style={{ color: item.color }}
-                  >
-                    {item.icon}
-                  </span>
-                  <div>
-                    <div className="landing-strip-title">{item.title}</div>
-                    <div className="landing-strip-desc">{item.desc}</div>
-                  </div>
+            <div className="landing-stats-bar">
+              <div className="landing-stat-item">
+                <div className="landing-stat-icon" aria-hidden="true">
+                  <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                    <path d="M21 5L7 13v3h28v-3L21 5z" fill="#1E5AE6" />
+                    <rect x="10" y="16" width="22" height="19" rx="1.5" fill="#2563EB" />
+                    <rect x="14" y="20" width="4" height="4" rx="0.8" fill="#FFFFFF" />
+                    <rect x="24" y="20" width="4" height="4" rx="0.8" fill="#FFFFFF" />
+                    <rect x="18" y="26" width="6" height="9" rx="1" fill="#FFFFFF" />
+                    <path d="M21 5v4" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
                 </div>
-              ))}
+                <div className="landing-stat-text">
+                  <div className="landing-stat-num">12+</div>
+                  <div className="landing-stat-label">โรงเรียนที่ใช้งาน</div>
+                </div>
+              </div>
+
+              <div className="landing-stat-divider" aria-hidden="true" />
+
+              <div className="landing-stat-item">
+                <div className="landing-stat-icon" aria-hidden="true">
+                  <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                    <circle cx="21" cy="14" r="5" fill="#2563EB" />
+                    <circle cx="12" cy="17" r="3.8" fill="#60A5FA" />
+                    <circle cx="30" cy="17" r="3.8" fill="#60A5FA" />
+                    <path d="M12.5 32c0-4.7 3.8-8.5 8.5-8.5s8.5 3.8 8.5 8.5v2H12.5v-2z" fill="#1E5AE6" />
+                    <path d="M6 32c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9-1.7 1.4-2.7 3.4-2.7 5.7V34H6v-2z" fill="#60A5FA" />
+                    <path d="M36 32c0-3.3-2.7-6-6-6-1.2 0-2.3.3-3.2.9 1.7 1.4 2.7 3.4 2.7 5.7V34H36v-2z" fill="#60A5FA" />
+                  </svg>
+                </div>
+                <div className="landing-stat-text">
+                  <div className="landing-stat-num">25,000+</div>
+                  <div className="landing-stat-label">ผู้ใช้งานทั้งหมด</div>
+                </div>
+              </div>
+
+              <div className="landing-stat-divider" aria-hidden="true" />
+
+              <div className="landing-stat-item">
+                <div className="landing-stat-icon" aria-hidden="true">
+                  <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                    <rect x="8" y="18" width="26" height="17" rx="2" fill="#2563EB" />
+                    <path d="M6 12l2.5-5h25L36 12v5a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0v-5z" fill="#EF4444" />
+                    <path d="M12 12v5a3 3 0 006 0v-5h-6zm12 0v5a3 3 0 006 0v-5h-6z" fill="#FFFFFF" />
+                    <rect x="13" y="23" width="7" height="6" rx="1" fill="#BAE6FD" />
+                    <rect x="23" y="23" width="6" height="12" rx="1" fill="#FDE047" />
+                  </svg>
+                </div>
+                <div className="landing-stat-text">
+                  <div className="landing-stat-num">150+</div>
+                  <div className="landing-stat-label">ร้านค้าที่เข้าร่วม</div>
+                </div>
+              </div>
+
+              <div className="landing-stat-divider" aria-hidden="true" />
+
+              <div className="landing-stat-item">
+                <div className="landing-stat-icon" aria-hidden="true">
+                  <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                    <path d="M13 8h16v10c0 4.4-3.6 8-8 8s-8-3.6-8-8V8z" fill="#F59E0B" />
+                    <path d="M13 11H8.5c0 4.2 2 7 4.5 7.5V11zm16 0h4.5c0 4.2-2 7-4.5 7.5V11z" stroke="#FBBF24" strokeWidth="2.5" strokeLinejoin="round" />
+                    <rect x="19" y="25" width="4" height="6" fill="#D97706" />
+                    <rect x="14" y="31" width="14" height="4" rx="1.5" fill="#F59E0B" />
+                    <path d="M21 12.5l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3 1.1-2.2z" fill="#FEF3C7" />
+                  </svg>
+                </div>
+                <div className="landing-stat-text">
+                  <div className="landing-stat-num">500,000+</div>
+                  <div className="landing-stat-label">รายการธุรกรรม</div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* How It Works 3-Step Section (Immediately after Hero & Trust Bar) */}
-        <section className="landing-how-section">
-          {/* Subtle decorative school silhouette in bottom-right corner */}
-          <svg
-            className="landing-how-school-wm"
-            width="180"
-            height="120"
-            viewBox="0 0 180 120"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect x="40" y="54" width="100" height="66" rx="4" fill="#DBEAFE" />
-            <path d="M28 56L90 22L152 56H28Z" fill="#BFDBFE" />
-            <circle cx="90" cy="48" r="8" fill="#EFF6FF" />
-            <rect x="82" y="88" width="16" height="32" rx="2" fill="#93C5FD" />
-            <rect x="52" y="72" width="12" height="14" rx="2" fill="#93C5FD" />
-            <rect x="116" y="72" width="12" height="14" rx="2" fill="#93C5FD" />
-          </svg>
-
+        {/* Features & How It Works Section */}
+        <section className="landing-how-section" style={{ marginTop: 0, paddingTop: '2.5rem' }}>
           <div className="landing-container" style={{ position: 'relative', zIndex: 2 }}>
-            <div className="landing-how-heading">
-              <h2 className="landing-how-title">ระบบทำงานอย่างไร ?</h2>
+            <div className="landing-features-head">
+              <span className="landing-features-line" aria-hidden="true" />
+              <h2 className="landing-how-title">จุดเด่นของระบบ</h2>
+              <span className="landing-features-line" aria-hidden="true" />
+            </div>
+
+            <div className="landing-features-grid">
+              {HERO_TRUST_ITEMS.map((item) => (
+                <article key={item.title} className="landing-feature-card">
+                  <div className="landing-feature-icon">{item.icon}</div>
+                  <h3 className="landing-feature-title">{item.title}</h3>
+                  <p className="landing-feature-desc">{item.desc}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="landing-how-heading" style={{ flexDirection: 'column', gap: '0.25rem', marginTop: '3.25rem' }}>
+              <h2 className="landing-how-title">วิธีการใช้งาน</h2>
+              <p className="landing-lead" style={{ fontSize: '0.98rem' }}>
+                ง่าย ๆ เพียง 3 ขั้นตอน
+              </p>
             </div>
 
             <div className="landing-how-grid">
               {HOW_IT_WORKS_STEPS.map((item, idx) => (
                 <div key={item.step} className="landing-how-step-slot">
-                  <article className="landing-how-card">
-                    <div className="landing-how-card-head">
+                  <article className="landing-how-card landing-how-card-split">
+                    <div className="landing-how-illus-col">{item.illustration}</div>
+                    <div className="landing-how-text-col">
                       <span className="landing-how-num">{item.step}</span>
                       <h3 className="landing-how-card-title">{item.title}</h3>
+                      <p className="landing-how-card-desc">{item.desc}</p>
                     </div>
-                    <div className="landing-how-illus-box">{item.illustration}</div>
-                    <p className="landing-how-card-desc">{item.desc}</p>
                   </article>
 
                   {idx < HOW_IT_WORKS_STEPS.length - 1 && (
                     <span className="landing-how-arrow" aria-hidden="true">
-                      →
+                      ›
                     </span>
                   )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 3-Audience Bento Grid (Sky Pastel Theme) */}
-        <section id="audiences" className="landing-audiences-sky-section">
-          {/* Decorative Soft Clouds */}
-          <svg className="landing-aud-cloud-l" width="145" height="72" viewBox="0 0 140 72" fill="none" aria-hidden="true">
-            <path
-              d="M24 62h92c11 0 20-8.5 20-19s-8.5-18.8-19.2-19C112 10.5 99 2 84 2 69.8 2 57.6 10 52 21.8 48.2 19.6 43.8 18.4 39 18.4 24.6 18.4 13 30 13 44.2c0 2.5.4 4.9 1 7.1C6 53.3 0 58.6 0 62h24z"
-              fill="#FFFFFF"
-              fillOpacity="0.82"
-            />
-          </svg>
-          <svg className="landing-aud-cloud-r" width="160" height="80" viewBox="0 0 160 80" fill="none" aria-hidden="true">
-            <path
-              d="M26 70h108c13 0 24-9.5 24-21.5S148 27 135 27c-5.5-15.5-20.5-26-38-26-17 0-31.5 10-38 24.5-4.5-2.5-9.5-3.8-15-3.8-16.5 0-30 13.5-30 30 0 2.8.4 5.5 1.2 8C6 61.5 0 66.5 0 70h26z"
-              fill="#FFFFFF"
-              fillOpacity="0.86"
-            />
-          </svg>
-
-          {/* Pastel School & Trees Illustration on Right */}
-          <svg
-            className="landing-aud-school-r"
-            width="210"
-            height="170"
-            viewBox="0 0 210 170"
-            fill="none"
-            aria-hidden="true"
-          >
-            {/* Soft Green Bushes */}
-            <circle cx="34" cy="134" r="24" fill="#A7F3D0" />
-            <circle cx="58" cy="140" r="18" fill="#6EE7B7" />
-            {/* School Building */}
-            <rect x="64" y="76" width="124" height="68" rx="4" fill="#DCEBFF" />
-            <rect x="102" y="48" width="48" height="96" rx="3" fill="#FFFFFF" />
-            <path d="M94 50L126 26L158 50H94Z" fill="#60A5FA" />
-            <path d="M56 78L82 60L102 78H56Z" fill="#93C5FD" />
-            <path d="M150 78L170 60L196 78H150Z" fill="#93C5FD" />
-            <circle cx="126" cy="64" r="10" fill="#EFF6FF" stroke="#F87171" strokeWidth="2.5" />
-            <path d="M126 64V58M126 64H130" stroke="#1E3A8A" strokeWidth="1.8" strokeLinecap="round" />
-            <rect x="116" y="110" width="20" height="34" rx="3" fill="#3B82F6" />
-            <rect x="74" y="88" width="16" height="22" rx="2" fill="#93C5FD" />
-            <rect x="162" y="88" width="16" height="22" rx="2" fill="#93C5FD" />
-          </svg>
-
-          {/* Bottom Blue Rolling Waves */}
-          <svg
-            className="landing-aud-bottom-waves"
-            viewBox="0 0 1440 120"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M0 44 C260 12 520 74 840 36 C1120 4 1300 42 1440 28 V120 H0 Z"
-              fill="#60A5FA"
-              fillOpacity="0.55"
-            />
-            <path
-              d="M0 68 C320 44 680 96 1060 56 C1250 38 1360 54 1440 48 V120 H0 Z"
-              fill="#2563EB"
-            />
-          </svg>
-
-          <div className="landing-container" style={{ position: 'relative', zIndex: 3 }}>
-            <div className="landing-section-head landing-aud-head">
-              <h2 className="landing-h2 landing-aud-h2">
-                เชื่อมความสุขของบ้าน โรงอาหาร และ{' '}
-                <span className="landing-aud-highlight">
-                  โรงเรียน
-                  <svg
-                    className="landing-aud-underline"
-                    viewBox="0 0 160 14"
-                    fill="none"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 10C48 3 106 3 157 9" stroke="#FBBF24" strokeWidth="4.5" strokeLinecap="round" />
-                  </svg>
-                </span>
-              </h2>
-              <p className="landing-lead landing-aud-lead">
-                ทุกฝ่ายใช้งานง่ายในรูปแบบที่ออกแบบมาเพื่อหน้างานจริง ทั้งบนมือถือและเว็บแอดมิน
-              </p>
-            </div>
-
-            <div className="landing-bento-grid">
-              {AUDIENCE_CARDS.map((card) => (
-                <article
-                  key={card.title}
-                  className="landing-bento-card"
-                  style={{ background: card.bg, borderColor: card.border }}
-                >
-                  <div className="landing-bento-deco">{card.cornerIllustration}</div>
-
-                  <div className="landing-bento-label" style={{ color: card.accent }}>
-                    {card.title}
-                  </div>
-
-                  <h3 className="landing-bento-title">{card.subtitle}</h3>
-
-                  <ul className="landing-bento-list">
-                    {card.points.map((point) => (
-                      <li key={point}>
-                        <span
-                          className="landing-bento-bullet"
-                          style={{ color: card.accent }}
-                          aria-hidden="true"
-                        >
-                          •
-                        </span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
               ))}
             </div>
           </div>
@@ -690,55 +438,109 @@ export default function LandingPage() {
             <rect x="124" y="88" width="16" height="22" rx="2" fill="#93C5FD" />
           </svg>
 
-          {/* Soft Rolling Bottom Cloud Mist transitioning cleanly to Footer */}
+          {/* Bottom Rolling Royal-Blue Waves before Footer */}
           <svg
             className="landing-safety-bottom-waves"
-            viewBox="0 0 1440 96"
+            viewBox="0 0 1440 160"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
             <path
-              d="M0 54 C240 16 520 82 840 44 C1120 12 1300 46 1440 34 V96 H0 Z"
-              fill="#FFFFFF"
-              fillOpacity="0.55"
+              d="M0 78 C240 20 520 120 820 74 C1090 32 1280 54 1440 82 V160 H0 Z"
+              fill="#93C5FD"
+              fillOpacity="0.45"
             />
             <path
-              d="M0 72 C360 40 720 88 1080 62 C1260 49 1360 66 1440 60 V96 H0 Z"
+              d="M0 105 C320 68 620 140 960 95 C1190 66 1340 84 1440 102 V160 H0 Z"
+              fill="#2563EB"
+            />
+            <path
+              d="M0 128 C380 104 740 152 1140 118 C1280 106 1380 112 1440 120 V160 H0 Z"
+              fill="#1D4ED8"
+            />
+            <path
+              d="M0 146 C360 122 740 162 1140 132 C1290 121 1380 128 1440 136 V160 H0 Z"
               fill="#F8FAFC"
             />
           </svg>
 
           <div className="landing-container" style={{ position: 'relative', zIndex: 3 }}>
-            <div className="landing-section-head landing-safety-head">
-              <h2 className="landing-h2 landing-safety-h2">
-                <span>วางใจได้ในทุกบาท ทุกขั้นตอน</span>
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 28 28"
-                  fill="none"
-                  className="landing-safety-sparkles"
-                  aria-hidden="true"
-                >
-                  <path d="M5 10L11 4" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
-                  <path d="M8 16L19 14" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
-                  <path d="M7 22L15 24" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
-                </svg>
-              </h2>
+            <div className="landing-schools-wrap">
+              <h2 className="landing-schools-title">โรงเรียนที่ไว้วางใจในระบบของเรา</h2>
 
-              <p className="landing-lead landing-safety-lead">
-                ออกแบบกฎทางธุรกิจและระบบตรวจสอบจากฐานข้อมูลจริง ป้องกันยอดติดลบและการใช้งานผิดเงื่อนไข
-              </p>
-            </div>
-
-            <div className="landing-safety-grid">
-              {SAFETY_PILLARS.map((item) => (
-                <div key={item.title} className="landing-safety-card">
-                  <div className="landing-safety-deco">{item.cornerIllustration}</div>
-                  <h3 className="landing-safety-title">{item.title}</h3>
-                  <p className="landing-safety-desc">{item.desc}</p>
+              <div className="landing-schools-box">
+                <div className="landing-schools-marquee" aria-label="รายชื่อโรงเรียนที่ใช้งานระบบ">
+                  <div className="landing-schools-track">
+                    {[0, 1].map((dup) => (
+                      <div key={dup} className="landing-schools-group" aria-hidden={dup === 1}>
+                        <div className="landing-school-crest" title="โรงเรียนสาธิตตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <circle cx="28" cy="33" r="21" fill="#FCE7F3" stroke="#16A34A" strokeWidth="2.5" />
+                            <circle cx="28" cy="33" r="15" fill="#FFFFFF" stroke="#EC4899" strokeWidth="1.8" />
+                            <path d="M28 19l5 9h-10l5-9z" fill="#16A34A" />
+                            <path d="M22 31h12l-6 10-6-10z" fill="#F59E0B" />
+                            <path d="M21 10l7-5 7 5-3 4h-8l-3-4z" fill="#FBBF24" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                        <div className="landing-school-crest" title="โรงเรียนมัธยมตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <path d="M28 11c11 0 20 9 20 21s-9 21-20 21S8 44 8 32s9-21 20-21z" fill="#FEF3C7" stroke="#15803D" strokeWidth="2.5" />
+                            <circle cx="28" cy="33" r="13" fill="#FFFFFF" stroke="#F59E0B" strokeWidth="2" />
+                            <path d="M28 23v16M22 29l6-6 6 6" stroke="#15803D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M22 9h12l-2 5h-8l-2-5z" fill="#F59E0B" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                        <div className="landing-school-crest" title="โรงเรียนประถมตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <path d="M28 8l18 11v15c0 11-7.5 18.5-18 22C17.5 52.5 10 45 10 34V19L28 8z" fill="#FEE2E2" stroke="#1E3A8A" strokeWidth="2.4" />
+                            <circle cx="28" cy="31" r="11" fill="#FEF08A" stroke="#DC2626" strokeWidth="1.8" />
+                            <path d="M28 23l3.5 6h-7L28 23z" fill="#15803D" />
+                            <path d="M22 37h12" stroke="#1E3A8A" strokeWidth="2.2" strokeLinecap="round" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                        <div className="landing-school-crest" title="โรงเรียนวิทยาตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <path d="M28 10l16 14-5 24H17l-5-24L28 10z" fill="#FFEDD5" stroke="#EA580C" strokeWidth="2.4" />
+                            <circle cx="28" cy="33" r="11" fill="#FFFFFF" stroke="#16A34A" strokeWidth="2" />
+                            <path d="M23 33l5-6 5 6-5 6-5-6z" fill="#F97316" />
+                            <path d="M24 8h8l-4 4-4-4z" fill="#F59E0B" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                        <div className="landing-school-crest" title="โรงเรียนศึกษาตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <path d="M28 10c10 8 17 16 17 26 0 9-7.5 16-17 16s-17-7-17-16c0-10 7-18 17-26z" fill="#FCE7F3" stroke="#2563EB" strokeWidth="2.4" />
+                            <circle cx="28" cy="35" r="11" fill="#FFFFFF" stroke="#EC4899" strokeWidth="1.8" />
+                            <path d="M28 26v14M24 34c0-2.5 4-5 4-5s4 2.5 4 5" stroke="#1D4ED8" strokeWidth="2.2" strokeLinecap="round" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                        <div className="landing-school-crest" title="โรงเรียนเทคโนโลยีตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <circle cx="28" cy="33" r="20" fill="#FEF3C7" stroke="#D97706" strokeWidth="2.5" />
+                            <circle cx="28" cy="33" r="14" fill="#FFFFFF" stroke="#16A34A" strokeWidth="2" />
+                            <path d="M21 36c3-6 11-6 14 0" stroke="#D97706" strokeWidth="2.2" strokeLinecap="round" />
+                            <circle cx="28" cy="27" r="3.5" fill="#16A34A" />
+                            <path d="M23 9l5-4 5 4-2.5 4h-5L23 9z" fill="#F59E0B" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                        <div className="landing-school-crest" title="โรงเรียนนานาชาติตัวอย่าง">
+                          <svg width="56" height="62" viewBox="0 0 56 62" fill="none">
+                            <path d="M28 9l15 13v16c0 9-6.5 15-15 18-8.5-3-15-9-15-18V22L28 9z" fill="#FEE2E2" stroke="#B91C1C" strokeWidth="2.4" />
+                            <circle cx="28" cy="32" r="10" fill="#DCFCE7" stroke="#15803D" strokeWidth="1.8" />
+                            <path d="M24 35l4-9 4 9h-8z" fill="#15803D" />
+                          </svg>
+                        </div>
+                        <span className="landing-school-sep" />
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
+              </div>
             </div>
 
             {/* Bottom CTA Banner with Student Mascot */}
