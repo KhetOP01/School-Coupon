@@ -25,6 +25,7 @@ import { StaffSessionGuard } from './interface/http/staff-session.guard';
 import { StaffUsersController } from './interface/http/staff-users.controller';
 import { CanteenStallsController } from './interface/http/canteen-stalls.controller';
 import { AdminMerchantsController } from './interface/http/admin-merchants.controller';
+import { AdminMerchantWalletsController } from './interface/http/admin-merchant-wallets.controller';
 
 function requiredSetting(name: string): string {
   const value = process.env[name];
@@ -40,6 +41,7 @@ function requiredSetting(name: string): string {
     StaffUsersController,
     CanteenStallsController,
     AdminMerchantsController,
+    AdminMerchantWalletsController,
   ],
   providers: [
     AdminRoleGuard,
