@@ -35,6 +35,7 @@ interface WalletAdjustmentItem {
 
 interface CardReissueFormProps {
   initialStudentId?: number;
+  userRole?: 'staff' | 'admin';
   onBackToDirectory?: () => void;
   onGoToCardManagement?: (cardId: number) => void;
 }
@@ -64,9 +65,11 @@ const ALL_STUDENTS: KnownStudent[] = [
 
 export default function CardReissueForm({
   initialStudentId,
+  userRole = 'staff',
   onBackToDirectory,
   onGoToCardManagement,
 }: CardReissueFormProps) {
+  const isAdmin = userRole === 'admin';
   const [searchInput, setSearchInput] = useState(
     initialStudentId ? String(initialStudentId) : '101',
   );
@@ -286,7 +289,9 @@ export default function CardReissueForm({
     setEditAdjustmentReason('');
     setEditError('');
     setEditOpen(true);
-    void fetchWalletAdjustments(preview.studentId);
+    if (isAdmin) {
+      void fetchWalletAdjustments(preview.studentId);
+    }
   }
 
   async function handleSaveStudentProfile(event: FormEvent<HTMLFormElement>) {
@@ -300,6 +305,7 @@ export default function CardReissueForm({
     const lastName = editLastName.trim();
     const parsedBalance = Number(editWalletBalance);
     const isBalanceChanged =
+      isAdmin &&
       Number.isFinite(parsedBalance) &&
       Math.abs(parsedBalance - Number(preview.walletBalance)) > 0.0001;
 
@@ -311,17 +317,19 @@ export default function CardReissueForm({
       setEditError('รหัสนักเรียนต้องไม่เกิน 20 ตัวอักษร');
       return;
     }
-    if (
-      !Number.isFinite(parsedBalance) ||
-      parsedBalance < 0 ||
-      Math.round(parsedBalance * 100) !== parsedBalance * 100
-    ) {
-      setEditError('ยอดเงิน Wallet ต้องเป็นตัวเลขไม่ติดลบ (ทศนิยมไม่เกิน 2 ตำแหน่ง)');
-      return;
-    }
-    if (isBalanceChanged && !editAdjustmentReason.trim()) {
-      setEditError('กรุณาระบุเหตุผลในการปรับยอดเงิน Wallet');
-      return;
+    if (isAdmin) {
+      if (
+        !Number.isFinite(parsedBalance) ||
+        parsedBalance < 0 ||
+        Math.round(parsedBalance * 100) !== parsedBalance * 100
+      ) {
+        setEditError('ยอดเงิน Wallet ต้องเป็นตัวเลขไม่ติดลบ (ทศนิยมไม่เกิน 2 ตำแหน่ง)');
+        return;
+      }
+      if (isBalanceChanged && !editAdjustmentReason.trim()) {
+        setEditError('กรุณาระบุเหตุผลในการปรับยอดเงิน Wallet');
+        return;
+      }
     }
 
     setEditBusy(true);
@@ -334,8 +342,6 @@ export default function CardReissueForm({
           studentCode,
           firstName,
           lastName,
-          walletBalance: parsedBalance.toFixed(2),
-          adjustmentReason: isBalanceChanged ? editAdjustmentReason.trim() : undefined,
         }),
       });
       if (!response.ok) {
@@ -348,6 +354,35 @@ export default function CardReissueForm({
         lastName: string;
         walletBalance: string;
       };
+
+      let nextWalletBalance = updated.walletBalance;
+      if (isBalanceChanged) {
+        const adjResponse = await fetch(`/admin/students/${preview.studentId}/wallet-adjustments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            newBalance: parsedBalance.toFixed(2),
+            reason: editAdjustmentReason.trim(),
+          }),
+        });
+        if (!adjResponse.ok) {
+          setPreview((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  studentCode: updated.studentCode,
+                  firstName: updated.firstName,
+                  lastName: updated.lastName,
+                }
+              : prev,
+          );
+          setEditError(await getErrorMessage(adjResponse));
+          return;
+        }
+        const adjResult = (await adjResponse.json()) as { walletBalance: string };
+        nextWalletBalance = adjResult.walletBalance;
+      }
+
       setPreview((prev) =>
         prev
           ? {
@@ -355,7 +390,7 @@ export default function CardReissueForm({
               studentCode: updated.studentCode,
               firstName: updated.firstName,
               lastName: updated.lastName,
-              walletBalance: updated.walletBalance,
+              walletBalance: nextWalletBalance,
             }
           : prev,
       );
@@ -1375,71 +1410,73 @@ export default function CardReissueForm({
                 />
               </div>
 
-              <div
-                style={{
-                  borderTop: '1px dashed #e2e8f0',
-                  paddingTop: '0.75rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.65rem',
-                }}
-              >
-                <div>
-                  <label
-                    htmlFor="editWalletBalance"
-                    style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}
-                  >
-                    ยอดเงินใน Wallet (บาท)
-                  </label>
-                  <input
-                    id="editWalletBalance"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={editWalletBalance}
-                    onChange={(e) => setEditWalletBalance(e.target.value)}
-                    disabled={editBusy}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '0.55rem 0.75rem',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '0.9rem',
-                      color: '#0f172a',
-                    }}
-                  />
-                </div>
-
-                {Math.abs(Number(editWalletBalance || 0) - Number(preview.walletBalance)) > 0.0001 && (
+              {isAdmin && (
+                <div
+                  style={{
+                    borderTop: '1px dashed #e2e8f0',
+                    paddingTop: '0.75rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.65rem',
+                  }}
+                >
                   <div>
                     <label
-                      htmlFor="editAdjustmentReason"
-                      style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#b45309', marginBottom: '0.3rem' }}
+                      htmlFor="editWalletBalance"
+                      style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}
                     >
-                      เหตุผลในการปรับยอดเงิน (บังคับบันทึกประวัติ)
+                      ยอดเงินใน Wallet (บาท) — เฉพาะ Admin
                     </label>
                     <input
-                      id="editAdjustmentReason"
-                      type="text"
-                      placeholder="เช่น ใส่ยอดเงินผิด / แก้ไขข้อมูลทดสอบ"
-                      value={editAdjustmentReason}
-                      onChange={(e) => setEditAdjustmentReason(e.target.value)}
+                      id="editWalletBalance"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={editWalletBalance}
+                      onChange={(e) => setEditWalletBalance(e.target.value)}
                       disabled={editBusy}
                       style={{
                         width: '100%',
                         boxSizing: 'border-box',
                         padding: '0.55rem 0.75rem',
                         borderRadius: '8px',
-                        border: '1px solid #fcd34d',
-                        background: '#fffbeb',
-                        fontSize: '0.88rem',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '0.9rem',
                         color: '#0f172a',
                       }}
                     />
                   </div>
-                )}
-              </div>
+
+                  {Math.abs(Number(editWalletBalance || 0) - Number(preview.walletBalance)) > 0.0001 && (
+                    <div>
+                      <label
+                        htmlFor="editAdjustmentReason"
+                        style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#b45309', marginBottom: '0.3rem' }}
+                      >
+                        เหตุผลในการปรับยอดเงิน (บังคับบันทึกประวัติ)
+                      </label>
+                      <input
+                        id="editAdjustmentReason"
+                        type="text"
+                        placeholder="เช่น ใส่ยอดเงินผิด / แก้ไขข้อมูลทดสอบ"
+                        value={editAdjustmentReason}
+                        onChange={(e) => setEditAdjustmentReason(e.target.value)}
+                        disabled={editBusy}
+                        style={{
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          padding: '0.55rem 0.75rem',
+                          borderRadius: '8px',
+                          border: '1px solid #fcd34d',
+                          background: '#fffbeb',
+                          fontSize: '0.88rem',
+                          color: '#0f172a',
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.35rem' }}>
                 <button
@@ -1479,74 +1516,76 @@ export default function CardReissueForm({
               </div>
             </form>
 
-            <div
-              style={{
-                marginTop: '1rem',
-                paddingTop: '0.85rem',
-                borderTop: '1px solid #e2e8f0',
-              }}
-            >
+            {isAdmin && (
               <div
                 style={{
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  color: '#334155',
-                  marginBottom: '0.5rem',
+                  marginTop: '1rem',
+                  paddingTop: '0.85rem',
+                  borderTop: '1px solid #e2e8f0',
                 }}
               >
-                ประวัติการปรับยอดเงินล่าสุด
-              </div>
-              {adjustmentsLoading ? (
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>กำลังโหลดประวัติ...</div>
-              ) : adjustments.length === 0 ? (
-                <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>ยังไม่มีประวัติการปรับยอดเงิน</div>
-              ) : (
                 <div
                   style={{
-                    maxHeight: '160px',
-                    overflowY: 'auto',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.45rem',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    color: '#334155',
+                    marginBottom: '0.5rem',
                   }}
                 >
-                  {adjustments.map((item) => {
-                    const deltaNum = Number(item.delta);
-                    const isPositive = deltaNum >= 0;
-                    return (
-                      <div
-                        key={item.id}
-                        style={{
-                          padding: '0.5rem 0.65rem',
-                          borderRadius: '8px',
-                          background: '#f8fafc',
-                          border: '1px solid #e2e8f0',
-                          fontSize: '0.78rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 600 }}>
-                          <span style={{ color: '#0f172a' }}>
-                            ฿{item.previousBalance} → ฿{item.newBalance}{' '}
-                            <span style={{ color: isPositive ? '#16a34a' : '#dc2626' }}>
-                              ({isPositive ? `+${item.delta}` : item.delta})
-                            </span>
-                          </span>
-                          <span style={{ color: '#64748b', fontWeight: 400 }}>
-                            {new Date(item.createdAt).toLocaleString('th-TH', {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                            })}
-                          </span>
-                        </div>
-                        <div style={{ color: '#475569', marginTop: '0.2rem' }}>
-                          เหตุผล: {item.reason}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  ประวัติการปรับยอดเงินล่าสุด
                 </div>
-              )}
-            </div>
+                {adjustmentsLoading ? (
+                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>กำลังโหลดประวัติ...</div>
+                ) : adjustments.length === 0 ? (
+                  <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>ยังไม่มีประวัติการปรับยอดเงิน</div>
+                ) : (
+                  <div
+                    style={{
+                      maxHeight: '160px',
+                      overflowY: 'auto',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.45rem',
+                    }}
+                  >
+                    {adjustments.map((item) => {
+                      const deltaNum = Number(item.delta);
+                      const isPositive = deltaNum >= 0;
+                      return (
+                        <div
+                          key={item.id}
+                          style={{
+                            padding: '0.5rem 0.65rem',
+                            borderRadius: '8px',
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            fontSize: '0.78rem',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 600 }}>
+                            <span style={{ color: '#0f172a' }}>
+                              ฿{item.previousBalance} → ฿{item.newBalance}{' '}
+                              <span style={{ color: isPositive ? '#16a34a' : '#dc2626' }}>
+                                ({isPositive ? `+${item.delta}` : item.delta})
+                              </span>
+                            </span>
+                            <span style={{ color: '#64748b', fontWeight: 400 }}>
+                              {new Date(item.createdAt).toLocaleString('th-TH', {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              })}
+                            </span>
+                          </div>
+                          <div style={{ color: '#475569', marginTop: '0.2rem' }}>
+                            เหตุผล: {item.reason}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

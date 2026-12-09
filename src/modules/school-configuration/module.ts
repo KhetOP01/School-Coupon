@@ -99,6 +99,12 @@ function requiredSetting(name: string): string {
       inject: [STAFF_ADMIN_SESSIONS],
     },
   ],
-  exports: [STAFF_SESSION_AUTHORIZER],
+  exports: [
+    STAFF_SESSION_AUTHORIZER,
+    AdminRoleGuard,
+    STAFF_ADMIN_SESSIONS,
+    STAFF_USERS,
+    STAFF_ADMIN_CLOCK,
+  ],
 })
 export class SchoolConfigurationModule {}
