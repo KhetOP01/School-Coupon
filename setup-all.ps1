@@ -1,12 +1,12 @@
 $ErrorActionPreference = 'Stop'
 
-Write-Host '=== 1/3 Building and starting Docker containers ===' -ForegroundColor Cyan
+Write-Host '=== 1/4 Building and starting Docker containers ===' -ForegroundColor Cyan
 docker compose up -d --build
 if ($LASTEXITCODE -ne 0) {
   throw 'docker compose up failed'
 }
 
-Write-Host '=== 2/3 Waiting for PostgreSQL to be ready ===' -ForegroundColor Cyan
+Write-Host '=== 2/4 Waiting for PostgreSQL to be ready ===' -ForegroundColor Cyan
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {
   docker exec school_coupon_postgres pg_isready -U school_coupon -d school_coupon | Out-Null
@@ -20,7 +20,7 @@ if (-not $ready) {
   throw 'PostgreSQL did not become ready in time'
 }
 
-Write-Host '=== 3/3 Applying database migrations ===' -ForegroundColor Cyan
+Write-Host '=== 3/4 Applying database migrations ===' -ForegroundColor Cyan
 @"
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version VARCHAR(255) PRIMARY KEY,
@@ -46,6 +46,9 @@ if ([int]($merchantCount.Trim()) -eq 0 -and (Test-Path 'db\seed.sql')) {
   Write-Host 'Seeding initial data (db\seed.sql)...' -ForegroundColor Yellow
   Get-Content -Raw 'db\seed.sql' | docker exec -i school_coupon_postgres psql -U school_coupon -d school_coupon -v ON_ERROR_STOP=1 | Out-Null
 }
+
+Write-Host '=== 4/4 Restarting nginx proxy to reload config and container IPs ===' -ForegroundColor Cyan
+docker compose restart nginx | Out-Null
 
 Write-Host ''
 Write-Host 'Setup complete! Open http://localhost/admin/login (admin / admin1234)' -ForegroundColor Green
