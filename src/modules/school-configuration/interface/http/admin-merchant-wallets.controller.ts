@@ -15,7 +15,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
 import { Pool, PoolClient } from 'pg';
 import { POSTGRES_POOL } from '../../auth.tokens';
 import { AdminRoleGuard, AuthenticatedAdminRequest } from './admin-role.guard';
@@ -27,8 +27,26 @@ class WithdrawMerchantWalletDto {
   amount!: number;
 
   @IsOptional()
+  @IsIn(['CASH', 'BANK_TRANSFER'])
+  payoutMethod?: 'CASH' | 'BANK_TRANSFER';
+
+  @IsOptional()
   @IsString()
   note?: string;
+}
+
+class UpdateMerchantPayoutAccountDto {
+  @IsOptional()
+  @IsString()
+  payoutBankName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  payoutAccountNumber?: string | null;
+
+  @IsOptional()
+  @IsString()
+  payoutAccountName?: string | null;
 }
 
 class UpdateWalletSettingsDto {
@@ -80,6 +98,9 @@ interface MerchantWalletSummaryRow {
   status: 'active' | 'suspended' | 'inactive';
   stall_code: string | null;
   custom_monthly_rent: string | null;
+  payout_bank_name: string | null;
+  payout_account_number: string | null;
+  payout_account_name: string | null;
   total_sales: string;
   total_rent_deducted: string;
   total_withdrawn: string;
@@ -89,6 +110,7 @@ interface MerchantWalletSummaryRow {
 interface WalletLedgerRow {
   id: string;
   entry_type: 'SALE' | 'WITHDRAW' | 'DEDUCT_RENT';
+  payout_method: 'CASH' | 'BANK_TRANSFER' | null;
   amount: string;
   billing_month: string | null;
   note: string | null;
@@ -99,6 +121,7 @@ interface WalletLedgerRow {
 interface DailySummaryLedgerRow {
   id: string;
   entry_type: 'DAILY_SALE' | 'WITHDRAW' | 'DEDUCT_RENT';
+  payout_method: 'CASH' | 'BANK_TRANSFER' | null;
   amount: string;
   tx_count: number;
   online_count: number;
@@ -277,6 +300,9 @@ export class AdminMerchantWalletsController {
          m.status,
          s.stall_code,
          m.monthly_rent_amount AS custom_monthly_rent,
+         m.payout_bank_name,
+         m.payout_account_number,
+         m.payout_account_name,
          COALESCE(p.total_sales, 0) AS total_sales,
          COALESCE(w.total_rent_deducted, 0) AS total_rent_deducted,
          COALESCE(w.total_withdrawn, 0) AS total_withdrawn,
@@ -306,6 +332,35 @@ export class AdminMerchantWalletsController {
       [dateInfo.billingMonth],
     );
 
+    const payoutSummaryRes = await this.pool.query<{
+      today_cash: string;
+      today_bank: string;
+      total_cash: string;
+      total_bank: string;
+    }>(
+      `SELECT
+         COALESCE(SUM(amount) FILTER (
+           WHERE entry_type = 'WITHDRAW'
+             AND COALESCE(payout_method, 'CASH') = 'CASH'
+             AND (created_at AT TIME ZONE 'Asia/Bangkok')::date = (now() AT TIME ZONE 'Asia/Bangkok')::date
+         ), 0) AS today_cash,
+         COALESCE(SUM(amount) FILTER (
+           WHERE entry_type = 'WITHDRAW'
+             AND payout_method = 'BANK_TRANSFER'
+             AND (created_at AT TIME ZONE 'Asia/Bangkok')::date = (now() AT TIME ZONE 'Asia/Bangkok')::date
+         ), 0) AS today_bank,
+         COALESCE(SUM(amount) FILTER (
+           WHERE entry_type = 'WITHDRAW'
+             AND COALESCE(payout_method, 'CASH') = 'CASH'
+         ), 0) AS total_cash,
+         COALESCE(SUM(amount) FILTER (
+           WHERE entry_type = 'WITHDRAW'
+             AND payout_method = 'BANK_TRANSFER'
+         ), 0) AS total_bank
+       FROM merchant_wallet_transactions`,
+    );
+    const ps = payoutSummaryRes.rows[0];
+
     const items = rowsRes.rows.map((row) => {
       const totalSales = Number(row.total_sales);
       const totalRentDeducted = Number(row.total_rent_deducted);
@@ -322,6 +377,9 @@ export class AdminMerchantWalletsController {
         name: row.name,
         status: row.status,
         stallCode: row.stall_code,
+        payoutBankName: row.payout_bank_name,
+        payoutAccountNumber: row.payout_account_number,
+        payoutAccountName: row.payout_account_name,
         totalSales,
         totalRentDeducted,
         totalWithdrawn,
@@ -339,6 +397,12 @@ export class AdminMerchantWalletsController {
         todayDayOfMonth: dateInfo.day,
         isLastDayOfMonth: dateInfo.isLastDayOfMonth,
         isWithdrawWindowOpen: isWithdrawOpen,
+      },
+      payoutSummary: {
+        todayCashWithdrawn: Number(ps?.today_cash ?? 0),
+        todayBankWithdrawn: Number(ps?.today_bank ?? 0),
+        totalCashWithdrawn: Number(ps?.total_cash ?? 0),
+        totalBankWithdrawn: Number(ps?.total_bank ?? 0),
       },
       items,
     };
@@ -383,6 +447,7 @@ export class AdminMerchantWalletsController {
          SELECT
            p.id::text AS id,
            'SALE'::varchar AS entry_type,
+           NULL::varchar AS payout_method,
            p.amount,
            to_char(p.created_at AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM') AS billing_month,
            ('ยอดขาย (' || p.payment_mode || ')')::varchar AS note,
@@ -394,6 +459,7 @@ export class AdminMerchantWalletsController {
          SELECT
            ('wt-' || t.id)::text AS id,
            t.entry_type,
+           t.payout_method,
            t.amount,
            t.billing_month,
            t.note,
@@ -412,6 +478,7 @@ export class AdminMerchantWalletsController {
          SELECT
            ('day-' || to_char(p.created_at AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM-DD'))::text AS id,
            'DAILY_SALE'::varchar AS entry_type,
+           NULL::varchar AS payout_method,
            SUM(p.amount) AS amount,
            COUNT(*)::int AS tx_count,
            COUNT(*) FILTER (WHERE p.payment_mode = 'ONLINE')::int AS online_count,
@@ -427,6 +494,7 @@ export class AdminMerchantWalletsController {
          SELECT
            ('wt-' || t.id)::text AS id,
            t.entry_type,
+           t.payout_method,
            t.amount,
            1::int AS tx_count,
            0::int AS online_count,
@@ -451,6 +519,7 @@ export class AdminMerchantWalletsController {
       dailyItems: dailyRes.rows.map((row) => ({
         id: row.id,
         entryType: row.entry_type,
+        payoutMethod: row.payout_method,
         amount: Number(row.amount),
         txCount: row.tx_count,
         onlineCount: row.online_count,
@@ -462,6 +531,7 @@ export class AdminMerchantWalletsController {
       items: ledgerRes.rows.map((row) => ({
         id: row.id,
         entryType: row.entry_type,
+        payoutMethod: row.payout_method,
         amount: Number(row.amount),
         billingMonth: row.billing_month,
         note: row.note,
@@ -507,14 +577,23 @@ export class AdminMerchantWalletsController {
         });
       }
 
-      const merchantCheck = await client.query<{ id: number }>(
-        'SELECT id FROM merchants WHERE id = $1',
+      const merchantCheck = await client.query<{ id: number; payout_account_number: string | null }>(
+        'SELECT id, payout_account_number FROM merchants WHERE id = $1',
         [merchantId],
       );
-      if (merchantCheck.rowCount === 0) {
+      const merchantRow = merchantCheck.rows[0];
+      if (!merchantRow) {
         throw new NotFoundException({
           code: 'MERCHANT_NOT_FOUND',
           message: 'ไม่พบร้านค้าที่ระบุ',
+        });
+      }
+
+      const payoutMethod: 'CASH' | 'BANK_TRANSFER' = dto.payoutMethod ?? 'CASH';
+      if (payoutMethod === 'BANK_TRANSFER' && !merchantRow.payout_account_number?.trim()) {
+        throw new BadRequestException({
+          code: 'PAYOUT_ACCOUNT_REQUIRED',
+          message: 'ร้านค้านี้ยังไม่ได้ระบุเลขที่บัญชีธนาคารหรือพร้อมเพย์ จึงไม่สามารถเบิกแบบโอนธนาคารได้',
         });
       }
 
@@ -533,19 +612,24 @@ export class AdminMerchantWalletsController {
         });
       }
 
-      const note = dto.note?.trim() || `เบิกเงินประจำเดือน ${dateInfo.billingMonth}`;
+      const defaultNote =
+        payoutMethod === 'BANK_TRANSFER'
+          ? `โอนเข้าบัญชีร้านค้า (${dateInfo.billingMonth})`
+          : `เบิกเงินสดหน้าเคาน์เตอร์ (${dateInfo.billingMonth})`;
+      const note = dto.note?.trim() || defaultNote;
       const insertRes = await client.query<{ id: number; created_at: Date }>(
         `INSERT INTO merchant_wallet_transactions
-           (merchant_id, entry_type, amount, billing_month, note, created_by)
-         VALUES ($1, 'WITHDRAW', $2, $3, $4, 'staff-portal')
+           (merchant_id, entry_type, payout_method, amount, billing_month, note, created_by)
+         VALUES ($1, 'WITHDRAW', $2, $3, $4, $5, 'staff-portal')
          RETURNING id, created_at`,
-        [merchantId, amount.toFixed(2), dateInfo.billingMonth, note],
+        [merchantId, payoutMethod, amount.toFixed(2), dateInfo.billingMonth, note],
       );
 
       await client.query('COMMIT');
       return {
         id: insertRes.rows[0].id,
         merchantId,
+        payoutMethod,
         amount: Number(amount.toFixed(2)),
         availableBalanceAfter: Number((availableBalance - amount).toFixed(2)),
         billingMonth: dateInfo.billingMonth,
@@ -625,6 +709,41 @@ export class AdminMerchantWalletsController {
     return {
       merchantId,
       customMonthlyRent: rentValue !== null ? Number(rentValue) : null,
+    };
+  }
+
+  @Patch(':merchantId/payout-account')
+  @UseGuards(AdminRoleGuard)
+  async updateMerchantPayoutAccount(
+    @Param('merchantId', ParseIntPipe) merchantId: number,
+    @Body() dto: UpdateMerchantPayoutAccountDto,
+  ) {
+    const bankName = dto.payoutBankName?.trim() || null;
+    const accountNumber = dto.payoutAccountNumber?.trim() || null;
+    const accountName = dto.payoutAccountName?.trim() || null;
+
+    const res = await this.pool.query(
+      `UPDATE merchants
+       SET payout_bank_name = $1,
+           payout_account_number = $2,
+           payout_account_name = $3
+       WHERE id = $4
+       RETURNING id`,
+      [bankName, accountNumber, accountName, merchantId],
+    );
+
+    if (res.rowCount === 0) {
+      throw new NotFoundException({
+        code: 'MERCHANT_NOT_FOUND',
+        message: 'ไม่พบร้านค้าที่ระบุ',
+      });
+    }
+
+    return {
+      merchantId,
+      payoutBankName: bankName,
+      payoutAccountNumber: accountNumber,
+      payoutAccountName: accountName,
     };
   }
 

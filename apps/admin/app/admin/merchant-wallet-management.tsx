@@ -24,6 +24,9 @@ interface MerchantWalletItem {
   name: string;
   status: 'active' | 'suspended' | 'inactive';
   stallCode: string | null;
+  payoutBankName: string | null;
+  payoutAccountNumber: string | null;
+  payoutAccountName: string | null;
   totalSales: number;
   totalRentDeducted: number;
   totalWithdrawn: number;
@@ -33,9 +36,17 @@ interface MerchantWalletItem {
   rentDeductedThisMonth: boolean;
 }
 
+interface PayoutSummary {
+  todayCashWithdrawn: number;
+  todayBankWithdrawn: number;
+  totalCashWithdrawn: number;
+  totalBankWithdrawn: number;
+}
+
 interface WalletLedgerItem {
   id: string;
   entryType: 'SALE' | 'WITHDRAW' | 'DEDUCT_RENT';
+  payoutMethod?: 'CASH' | 'BANK_TRANSFER' | null;
   amount: number;
   billingMonth: string | null;
   note: string | null;
@@ -46,6 +57,7 @@ interface WalletLedgerItem {
 interface DailySummaryItem {
   id: string;
   entryType: 'DAILY_SALE' | 'WITHDRAW' | 'DEDUCT_RENT';
+  payoutMethod?: 'CASH' | 'BANK_TRANSFER' | null;
   amount: number;
   txCount: number;
   onlineCount: number;
@@ -106,6 +118,12 @@ export default function MerchantWalletManagement({
     isWithdrawWindowOpen: false,
   });
   const [items, setItems] = useState<MerchantWalletItem[]>([]);
+  const [payoutSummary, setPayoutSummary] = useState<PayoutSummary>({
+    todayCashWithdrawn: 0,
+    todayBankWithdrawn: 0,
+    totalCashWithdrawn: 0,
+    totalBankWithdrawn: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -113,8 +131,16 @@ export default function MerchantWalletManagement({
   // Withdraw modal
   const [withdrawTarget, setWithdrawTarget] = useState<MerchantWalletItem | null>(null);
   const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawMethod, setWithdrawMethod] = useState<'CASH' | 'BANK_TRANSFER'>('CASH');
   const [withdrawNote, setWithdrawNote] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
+
+  // Payout bank account modal (Admin)
+  const [accountTarget, setAccountTarget] = useState<MerchantWalletItem | null>(null);
+  const [bankNameInput, setBankNameInput] = useState('');
+  const [accountNumberInput, setAccountNumberInput] = useState('');
+  const [accountNameInput, setAccountNameInput] = useState('');
+  const [savingAccount, setSavingAccount] = useState(false);
 
   // Statement modal
   const [ledgerTarget, setLedgerTarget] = useState<MerchantWalletItem | null>(null);
@@ -159,10 +185,14 @@ export default function MerchantWalletManagement({
       const data = (await res.json()) as {
         settings: WalletSettings;
         schedule: WalletSchedule;
+        payoutSummary?: PayoutSummary;
         items: MerchantWalletItem[];
       };
       setSettings(data.settings);
       setSchedule(data.schedule);
+      if (data.payoutSummary) {
+        setPayoutSummary(data.payoutSummary);
+      }
       setItems(data.items ?? []);
     } catch {
       setError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
@@ -231,6 +261,7 @@ export default function MerchantWalletManagement({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount,
+          payoutMethod: withdrawMethod,
           note: withdrawNote.trim() || undefined,
         }),
       });
@@ -243,11 +274,13 @@ export default function MerchantWalletManagement({
         setError(body?.message ?? 'ไม่สามารถทำรายการเบิกเงินได้');
         return;
       }
+      const methodLabel = withdrawMethod === 'BANK_TRANSFER' ? 'โอนธนาคาร' : 'เงินสด';
       setNotice(
-        `บันทึกการเบิกเงินให้ร้าน "${withdrawTarget.name}" จำนวน ${formatMoney(amount)} บาทเรียบร้อยแล้ว`,
+        `บันทึกการเบิกเงิน (${methodLabel}) ให้ร้าน "${withdrawTarget.name}" จำนวน ${formatMoney(amount)} บาทเรียบร้อยแล้ว`,
       );
       setWithdrawTarget(null);
       setWithdrawAmount('');
+      setWithdrawMethod('CASH');
       setWithdrawNote('');
       await loadWallets();
     } catch {
@@ -342,6 +375,42 @@ export default function MerchantWalletManagement({
       setError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
     } finally {
       setSavingRent(false);
+    }
+  }
+
+  async function handleSavePayoutAccount(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!accountTarget) return;
+    setError('');
+    setNotice('');
+
+    setSavingAccount(true);
+    try {
+      const res = await fetch(`/admin/merchant-wallets/${accountTarget.merchantId}/payout-account`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          payoutBankName: bankNameInput.trim() || null,
+          payoutAccountNumber: accountNumberInput.trim() || null,
+          payoutAccountName: accountNameInput.trim() || null,
+        }),
+      });
+      if (res.status === 401) {
+        window.location.assign('/admin/login?error=session_error');
+        return;
+      }
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      if (!res.ok) {
+        setError(body?.message ?? 'ไม่สามารถบันทึกข้อมูลบัญชีรับเงินได้');
+        return;
+      }
+      setNotice(`บันทึกบัญชีรับเงินของร้าน "${accountTarget.name}" เรียบร้อยแล้ว`);
+      setAccountTarget(null);
+      await loadWallets();
+    } catch {
+      setError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      setSavingAccount(false);
     }
   }
 
@@ -559,6 +628,68 @@ export default function MerchantWalletManagement({
         ))}
       </div>
 
+      {/* Accounting Breakdown: Cash vs Bank Transfer */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '0.85rem',
+        }}
+      >
+        <div
+          style={{
+            background: '#ffffff',
+            borderRadius: '12px',
+            padding: '0.9rem 1.15rem',
+            border: '1px solid #dbe4f0',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+              จ่ายเงินสดวันนี้ (สำหรับฝ่ายบัญชี)
+            </div>
+            <div style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0f766e', marginTop: '0.2rem' }}>
+              ฿{formatMoney(payoutSummary.todayCashWithdrawn)}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#64748b' }}>
+            สะสมทั้งหมด
+            <div style={{ fontWeight: 700, color: '#334155' }}>
+              ฿{formatMoney(payoutSummary.totalCashWithdrawn)}
+            </div>
+          </div>
+        </div>
+        <div
+          style={{
+            background: '#ffffff',
+            borderRadius: '12px',
+            padding: '0.9rem 1.15rem',
+            border: '1px solid #dbe4f0',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+              โอนเข้าบัญชีธนาคารวันนี้ (สำหรับฝ่ายบัญชี)
+            </div>
+            <div style={{ fontSize: '1.22rem', fontWeight: 800, color: '#1d4ed8', marginTop: '0.2rem' }}>
+              ฿{formatMoney(payoutSummary.todayBankWithdrawn)}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#64748b' }}>
+            สะสมทั้งหมด
+            <div style={{ fontWeight: 700, color: '#334155' }}>
+              ฿{formatMoney(payoutSummary.totalBankWithdrawn)}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {error && (
         <div
           style={{
@@ -648,6 +779,16 @@ export default function MerchantWalletManagement({
                       {item.stallCode ? ` · ล็อค ${item.stallCode}` : ''}
                       {item.rentDeductedThisMonth ? ' · หักค่าที่เดือนนี้แล้ว' : ''}
                     </div>
+                    {item.payoutAccountNumber ? (
+                      <div style={{ fontSize: '0.74rem', color: '#1d4ed8', marginTop: '0.15rem' }}>
+                        {item.payoutBankName ?? 'พร้อมเพย์'}: {item.payoutAccountNumber}
+                        {item.payoutAccountName ? ` (${item.payoutAccountName})` : ''}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '0.74rem', color: '#94a3b8', marginTop: '0.15rem' }}>
+                        ยังไม่ระบุบัญชีรับโอน
+                      </div>
+                    )}
                   </td>
                   <td style={{ padding: '0.85rem 0.8rem', textAlign: 'right', color: '#334155' }}>
                     ฿{formatMoney(item.effectiveMonthlyRent)}
@@ -705,6 +846,7 @@ export default function MerchantWalletManagement({
                         onClick={() => {
                           setWithdrawTarget(item);
                           setWithdrawAmount(String(item.availableBalance));
+                          setWithdrawMethod(item.payoutAccountNumber ? 'BANK_TRANSFER' : 'CASH');
                           setWithdrawNote('');
                         }}
                         style={{
@@ -727,27 +869,50 @@ export default function MerchantWalletManagement({
                         เบิกเงิน
                       </button>
                       {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRentTarget(item);
-                            setCustomRentInput(
-                              item.customMonthlyRent !== null ? String(item.customMonthlyRent) : '',
-                            );
-                          }}
-                          style={{
-                            padding: '0.38rem 0.68rem',
-                            borderRadius: '7px',
-                            border: '1px solid #bfdbfe',
-                            background: '#eff6ff',
-                            color: '#1d4ed8',
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          ค่าที่
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRentTarget(item);
+                              setCustomRentInput(
+                                item.customMonthlyRent !== null ? String(item.customMonthlyRent) : '',
+                              );
+                            }}
+                            style={{
+                              padding: '0.38rem 0.68rem',
+                              borderRadius: '7px',
+                              border: '1px solid #bfdbfe',
+                              background: '#eff6ff',
+                              color: '#1d4ed8',
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ค่าที่
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountTarget(item);
+                              setBankNameInput(item.payoutBankName ?? '');
+                              setAccountNumberInput(item.payoutAccountNumber ?? '');
+                              setAccountNameInput(item.payoutAccountName ?? '');
+                            }}
+                            style={{
+                              padding: '0.38rem 0.68rem',
+                              borderRadius: '7px',
+                              border: '1px solid #ddd6fe',
+                              background: '#f5f3ff',
+                              color: '#5b21b6',
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            บัญชีรับเงิน
+                          </button>
+                        </>
                       )}
                     </div>
                   </td>
@@ -810,13 +975,93 @@ export default function MerchantWalletManagement({
               }}
             />
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-              หมายเหตุ (ถ้ามี)
+              วิธีจ่ายเงิน
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.85rem' }}>
+              {[
+                { value: 'CASH' as const, label: 'เงินสดหน้าเคาน์เตอร์', disabled: false },
+                {
+                  value: 'BANK_TRANSFER' as const,
+                  label: 'โอนธนาคาร / พร้อมเพย์',
+                  disabled: !withdrawTarget.payoutAccountNumber,
+                },
+              ].map((opt) => {
+                const active = withdrawMethod === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={opt.disabled}
+                    onClick={() => setWithdrawMethod(opt.value)}
+                    style={{
+                      padding: '0.55rem 0.65rem',
+                      borderRadius: '8px',
+                      border: opt.disabled
+                        ? '1px solid #e2e8f0'
+                        : active
+                          ? '2px solid #16a34a'
+                          : '1px solid #cbd5e1',
+                      background: opt.disabled ? '#f8fafc' : active ? '#f0fdf4' : '#ffffff',
+                      color: opt.disabled ? '#94a3b8' : active ? '#15803d' : '#334155',
+                      fontSize: '0.8rem',
+                      fontWeight: active ? 700 : 500,
+                      cursor: opt.disabled ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {!withdrawTarget.payoutAccountNumber && (
+              <div
+                style={{
+                  background: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  borderRadius: '8px',
+                  padding: '0.55rem 0.75rem',
+                  marginBottom: '0.85rem',
+                  fontSize: '0.78rem',
+                  color: '#92400e',
+                }}
+              >
+                ร้านนี้ยังไม่ระบุบัญชีรับโอน (ต้องเพิ่มในปุ่ม <strong>บัญชีรับเงิน</strong> ก่อน จึงจะเลือกโอนธนาคารได้)
+              </div>
+            )}
+            {withdrawMethod === 'BANK_TRANSFER' && withdrawTarget.payoutAccountNumber && (
+              <div
+                style={{
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '8px',
+                  padding: '0.6rem 0.75rem',
+                  marginBottom: '0.85rem',
+                  fontSize: '0.8rem',
+                  color: '#1e40af',
+                }}
+              >
+                <div style={{ fontWeight: 700 }}>บัญชีรับโอนของร้าน:</div>
+                <div>
+                  {withdrawTarget.payoutBankName ?? 'พร้อมเพย์'} ·{' '}
+                  <strong>{withdrawTarget.payoutAccountNumber}</strong>
+                </div>
+                {withdrawTarget.payoutAccountName && (
+                  <div>ชื่อบัญชี: {withdrawTarget.payoutAccountName}</div>
+                )}
+              </div>
+            )}
+            <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+              หมายเหตุ / เลขอ้างอิง (ถ้ามี)
             </label>
             <input
               type="text"
               value={withdrawNote}
               onChange={(e) => setWithdrawNote(e.target.value)}
-              placeholder="เช่น โอนเข้าบัญชีร้านค้า"
+              placeholder={
+                withdrawMethod === 'BANK_TRANSFER'
+                  ? 'เช่น เลขอ้างอิงสลิป #12345'
+                  : 'เช่น จ่ายเงินสดหน้าเคาน์เตอร์'
+              }
               style={{
                 width: '100%',
                 padding: '0.55rem 0.75rem',
@@ -991,7 +1236,9 @@ export default function MerchantWalletManagement({
                             ? 'สรุปยอดเงินเข้าประจำวัน'
                             : tx.entryType === 'DEDUCT_RENT'
                               ? 'หักค่าที่สิ้นเดือน'
-                              : 'เบิกเงินออก';
+                              : tx.payoutMethod === 'BANK_TRANSFER'
+                                ? 'เบิกเงินออก (โอนธนาคาร)'
+                                : 'เบิกเงินออก (เงินสด)';
                         const detailText =
                           tx.entryType === 'DAILY_SALE'
                             ? `${tx.txCount} รายการ (ONLINE ${tx.onlineCount} / OFFLINE ${tx.offlineCount})`
@@ -1045,7 +1292,9 @@ export default function MerchantWalletManagement({
                           ? 'เงินเข้า (ขายสินค้า)'
                           : tx.entryType === 'DEDUCT_RENT'
                             ? 'หักค่าที่สิ้นเดือน'
-                            : 'เบิกเงินออก';
+                            : tx.payoutMethod === 'BANK_TRANSFER'
+                              ? 'เบิกเงินออก (โอนธนาคาร)'
+                              : 'เบิกเงินออก (เงินสด)';
                       return (
                         <tr key={tx.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                           <td style={{ padding: '0.6rem 0.7rem', color: '#475569' }}>
@@ -1387,6 +1636,121 @@ export default function MerchantWalletManagement({
                 }}
               >
                 {deducting ? 'กำลังหักค่าที่...' : 'ยืนยันหักค่าที่'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {/* Payout Account Modal (Admin Only) */}
+      {accountTarget && isAdmin && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 50,
+            padding: '1rem',
+          }}
+        >
+          <form
+            onSubmit={handleSavePayoutAccount}
+            style={{
+              background: '#ffffff',
+              borderRadius: '14px',
+              padding: '1.35rem',
+              width: '100%',
+              maxWidth: '420px',
+              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.2)',
+            }}
+          >
+            <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.08rem', color: '#0f172a' }}>
+              บัญชีรับโอนเงิน: {accountTarget.name}
+            </h3>
+            <p style={{ margin: '0 0 0.9rem', fontSize: '0.82rem', color: '#64748b' }}>
+              บันทึกธนาคาร / พร้อมเพย์ และชื่อบัญชีของร้าน เพื่อใช้อ้างอิงตอนโอนเงินเบิกออก
+            </p>
+            <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+              ธนาคาร หรือ พร้อมเพย์
+            </label>
+            <input
+              type="text"
+              value={bankNameInput}
+              onChange={(e) => setBankNameInput(e.target.value)}
+              placeholder="เช่น กสิกรไทย / ไทยพาณิชย์ / พร้อมเพย์"
+              style={{
+                width: '100%',
+                padding: '0.55rem 0.75rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                marginBottom: '0.75rem',
+                boxSizing: 'border-box',
+              }}
+            />
+            <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+              เลขที่บัญชี / เบอร์พร้อมเพย์
+            </label>
+            <input
+              type="text"
+              value={accountNumberInput}
+              onChange={(e) => setAccountNumberInput(e.target.value)}
+              placeholder="เช่น 123-4-56789-0 หรือ 0812345678"
+              style={{
+                width: '100%',
+                padding: '0.55rem 0.75rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                marginBottom: '0.75rem',
+                boxSizing: 'border-box',
+              }}
+            />
+            <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+              ชื่อบัญชี
+            </label>
+            <input
+              type="text"
+              value={accountNameInput}
+              onChange={(e) => setAccountNameInput(e.target.value)}
+              placeholder="เช่น นางสาวป้าแดง ใจดี"
+              style={{
+                width: '100%',
+                padding: '0.55rem 0.75rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                marginBottom: '1.1rem',
+                boxSizing: 'border-box',
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.55rem' }}>
+              <button
+                type="button"
+                onClick={() => setAccountTarget(null)}
+                style={{
+                  padding: '0.5rem 0.9rem',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  cursor: 'pointer',
+                }}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={savingAccount}
+                style={{
+                  padding: '0.5rem 1rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: '#5b21b6',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {savingAccount ? 'กำลังบันทึก...' : 'บันทึกบัญชี'}
               </button>
             </div>
           </form>

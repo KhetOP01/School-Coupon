@@ -9,10 +9,13 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { PostgresDatabase } from '../../../../shared/postgres-database';
+import { AdminRoleGuard, AuthenticatedAdminRequest } from '../../../school-configuration';
 import { StaffAuthGuard } from './staff-auth.guard';
 
 interface StudentRow {
@@ -145,8 +148,6 @@ export class AdminQueryController {
       studentCode?: string;
       firstName?: string;
       lastName?: string;
-      walletBalance?: string | number;
-      adjustmentReason?: string;
     },
   ) {
     const studentCode = typeof body.studentCode === 'string' ? body.studentCode.trim() : '';
@@ -167,55 +168,9 @@ export class AdminQueryController {
       });
     }
 
-    const hasWalletUpdate =
-      body.walletBalance !== undefined &&
-      body.walletBalance !== null &&
-      String(body.walletBalance).trim() !== '';
-
-    let parsedNewBalance: number | null = null;
-    if (hasWalletUpdate) {
-      parsedNewBalance = Number(body.walletBalance);
-      if (
-        !Number.isFinite(parsedNewBalance) ||
-        parsedNewBalance < 0 ||
-        Math.round(parsedNewBalance * 100) !== parsedNewBalance * 100
-      ) {
-        throw new BadRequestException({
-          code: 'INVALID_WALLET_BALANCE',
-          message: 'ยอดเงิน Wallet ต้องเป็นตัวเลขไม่ติดลบ (ทศนิยมไม่เกิน 2 ตำแหน่ง)',
-        });
-      }
-    }
-
     const client = await this.db.pool.connect();
     try {
       await client.query('BEGIN');
-
-      const existing = await client.query<{ wallet_balance: string }>(
-        'SELECT wallet_balance::text AS wallet_balance FROM students WHERE id = $1 FOR UPDATE',
-        [id],
-      );
-      if (existing.rowCount === 0) {
-        throw new NotFoundException({
-          code: 'STUDENT_NOT_FOUND',
-          message: 'Student not found.',
-        });
-      }
-
-      const currentBalance = Number(existing.rows[0].wallet_balance);
-      const isBalanceChanged =
-        parsedNewBalance !== null && Math.abs(parsedNewBalance - currentBalance) > 0.0001;
-
-      const reason =
-        typeof body.adjustmentReason === 'string' ? body.adjustmentReason.trim() : '';
-      if (isBalanceChanged && !reason) {
-        throw new BadRequestException({
-          code: 'ADJUSTMENT_REASON_REQUIRED',
-          message: 'กรุณาระบุเหตุผลในการปรับยอดเงิน Wallet',
-        });
-      }
-
-      const nextBalance = isBalanceChanged ? parsedNewBalance! : currentBalance;
 
       const result = await client.query<{
         id: number;
@@ -229,23 +184,18 @@ export class AdminQueryController {
         SET student_code = $1,
             first_name = $2,
             last_name = $3,
-            wallet_balance = $4,
             updated_at = now()
-        WHERE id = $5
+        WHERE id = $4
         RETURNING id, student_code, first_name, last_name, wallet_balance::text AS wallet_balance
         `,
-        [studentCode, firstName, lastName, nextBalance.toFixed(2), id],
+        [studentCode, firstName, lastName, id],
       );
 
-      if (isBalanceChanged) {
-        const delta = Number((nextBalance - currentBalance).toFixed(2));
-        await client.query(
-          `
-          INSERT INTO wallet_adjustments (student_id, previous_balance, new_balance, delta, reason)
-          VALUES ($1, $2, $3, $4, $5)
-          `,
-          [id, currentBalance.toFixed(2), nextBalance.toFixed(2), delta.toFixed(2), reason],
-        );
+      if (result.rowCount === 0) {
+        throw new NotFoundException({
+          code: 'STUDENT_NOT_FOUND',
+          message: 'Student not found.',
+        });
       }
 
       await client.query('COMMIT');
@@ -278,6 +228,7 @@ export class AdminQueryController {
   }
 
   @Get('students/:id/wallet-adjustments')
+  @UseGuards(AdminRoleGuard)
   async listWalletAdjustments(@Param('id', ParseIntPipe) id: number) {
     const result = await this.db.pool.query<{
       id: string;
@@ -307,5 +258,109 @@ export class AdminQueryController {
         createdAt: row.created_at.toISOString(),
       })),
     };
+  }
+
+  @Post('students/:id/wallet-adjustments')
+  @UseGuards(AdminRoleGuard)
+  async adjustStudentWallet(
+    @Param('id', ParseIntPipe) id: number,
+    @Body()
+    body: {
+      newBalance?: string | number;
+      reason?: string;
+    },
+    @Req() request: AuthenticatedAdminRequest,
+  ) {
+    const parsedNewBalance = Number(body.newBalance);
+    if (
+      body.newBalance === undefined ||
+      body.newBalance === null ||
+      String(body.newBalance).trim() === '' ||
+      !Number.isFinite(parsedNewBalance) ||
+      parsedNewBalance < 0 ||
+      Math.round(parsedNewBalance * 100) !== parsedNewBalance * 100
+    ) {
+      throw new BadRequestException({
+        code: 'INVALID_WALLET_BALANCE',
+        message: 'ยอดเงิน Wallet ต้องเป็นตัวเลขไม่ติดลบ (ทศนิยมไม่เกิน 2 ตำแหน่ง)',
+      });
+    }
+
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!reason) {
+      throw new BadRequestException({
+        code: 'ADJUSTMENT_REASON_REQUIRED',
+        message: 'กรุณาระบุเหตุผลในการปรับยอดเงิน Wallet',
+      });
+    }
+
+    const actor = request.adminUser?.username ?? 'admin';
+    const recordedReason = `${reason} (โดย ${actor})`;
+
+    const client = await this.db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const existing = await client.query<{ wallet_balance: string }>(
+        'SELECT wallet_balance::text AS wallet_balance FROM students WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      if (existing.rowCount === 0) {
+        throw new NotFoundException({
+          code: 'STUDENT_NOT_FOUND',
+          message: 'Student not found.',
+        });
+      }
+
+      const currentBalance = Number(existing.rows[0].wallet_balance);
+      if (Math.abs(parsedNewBalance - currentBalance) <= 0.0001) {
+        throw new BadRequestException({
+          code: 'WALLET_BALANCE_UNCHANGED',
+          message: 'ยอดเงินใหม่ต้องแตกต่างจากยอดเงินเดิม',
+        });
+      }
+
+      const delta = Number((parsedNewBalance - currentBalance).toFixed(2));
+      await client.query(
+        'UPDATE students SET wallet_balance = $1, updated_at = now() WHERE id = $2',
+        [parsedNewBalance.toFixed(2), id],
+      );
+
+      const adjRes = await client.query<{
+        id: string;
+        previous_balance: string;
+        new_balance: string;
+        delta: string;
+        reason: string;
+        created_at: Date;
+      }>(
+        `
+        INSERT INTO wallet_adjustments (student_id, previous_balance, new_balance, delta, reason)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id::text, previous_balance::text, new_balance::text, delta::text, reason, created_at
+        `,
+        [id, currentBalance.toFixed(2), parsedNewBalance.toFixed(2), delta.toFixed(2), recordedReason],
+      );
+
+      await client.query('COMMIT');
+
+      const adj = adjRes.rows[0];
+      return {
+        walletBalance: parsedNewBalance.toFixed(2),
+        adjustment: {
+          id: adj.id,
+          previousBalance: Number(adj.previous_balance).toFixed(2),
+          newBalance: Number(adj.new_balance).toFixed(2),
+          delta: Number(adj.delta).toFixed(2),
+          reason: adj.reason,
+          createdAt: adj.created_at.toISOString(),
+        },
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }

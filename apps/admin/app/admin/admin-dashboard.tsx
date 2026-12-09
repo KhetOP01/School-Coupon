@@ -447,6 +447,7 @@ export default function AdminDashboard({
                 <CardReissueForm
                   key={`reissue-${formKey}`}
                   initialStudentId={selectedStudentId}
+                  userRole={sessionUser.role}
                   onBackToDirectory={() => setActiveTab('directory')}
                   onGoToCardManagement={openCardManagementForCard}
                 />
