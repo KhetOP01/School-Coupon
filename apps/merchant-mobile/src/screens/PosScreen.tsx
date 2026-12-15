@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Platform,
   ScrollView,
 } from 'react-native';
 import { merchantApi } from '../api/merchant-api';
@@ -19,6 +20,7 @@ interface PosScreenProps {
   isOffline?: boolean;
   pauseScanner?: boolean;
   selectedItemSummary?: string | null;
+  initialAmount?: number | null;
   onClearItemSummary?: () => void;
   onPaymentSuccess?: (res: PaymentResponse) => void;
 }
@@ -51,10 +53,26 @@ export function PosScreen({
   isOffline = false,
   pauseScanner = false,
   selectedItemSummary = null,
+  initialAmount = null,
   onClearItemSummary,
   onPaymentSuccess,
 }: PosScreenProps) {
   const [amount, setAmount] = useState('');
+
+  useEffect(() => {
+    if (initialAmount && initialAmount > 0) {
+      setAmount(String(initialAmount));
+    }
+  }, [initialAmount]);
+
+  useEffect(() => {
+    if (!isModalOpen) {
+      const timer = setTimeout(() => {
+        scannerInputRef.current?.focus();
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+  }, [isModalOpen]);
   const [rfidUid, setRfidUid] = useState('');
   const [scanBuffer, setScanBuffer] = useState('');
   const [knownBalances, setKnownBalances] = useState<Record<string, string>>({});
@@ -103,12 +121,29 @@ export function PosScreen({
     }, 2500);
   }
 
+  function normalizeThaiScannerInput(raw: string): string {
+    const map: Record<string, string> = {
+      'ๅ': '1', '/': '2', '-': '3', 'ภ': '4', 'ถ': '5', 'ุ': '6', 'ึ': '7', 'ค': '8', 'ต': '9', 'จ': '0',
+      'ๆ': 'q', 'ไ': 'w', 'ำ': 'e', 'พ': 'r', 'ะ': 't', 'ั': 'y', 'ี': 'u', 'ร': 'i', 'น': 'o', 'ย': 'p',
+      'ฟ': 'a', 'ห': 's', 'ก': 'd', 'ด': 'f', 'เ': 'g', '้': 'h', '่': 'j', 'า': 'k', 'ส': 'l',
+      'ผ': 'z', 'ป': 'x', 'แ': 'c', 'อ': 'v', 'ิ': 'b', 'ื': 'n', 'ท': 'm',
+      'ฎ': 'E', 'ฑ': 'R', 'ธ': 'T', 'ํ': 'Y', '๊': 'U', 'ณ': 'I', 'ฯ': 'O', 'ญ': 'P',
+      'ฤ': 'A', 'ฆ': 'S', 'ฏ': 'D', 'โ': 'F', 'ฌ': 'G', '็': 'H', '๋': 'J', 'ษ': 'K', 'ศ': 'L',
+      'ฉ': 'C', 'ฮ': 'V', 'ฺ': 'B', '์': 'N',
+      '+': '1', '๑': '2', '๒': '3', '๓': '4', '๔': '5', 'ู': '6', '฿': '7', '๕': '8', '๖': '9', '๗': '0',
+    };
+    return Array.from(raw)
+      .map((ch) => map[ch] ?? ch)
+      .join('');
+  }
+
   function commitScannedUid(raw: string) {
     if (scanTimerRef.current) {
       clearTimeout(scanTimerRef.current);
       scanTimerRef.current = null;
     }
-    const cleaned = raw.replace(/[^0-9A-Za-z_-]/g, '').toUpperCase();
+    const normalized = normalizeThaiScannerInput(raw);
+    const cleaned = normalized.replace(/[^0-9A-Za-z_-]/g, '').toUpperCase();
     latestBufferRef.current = '';
     setScanBuffer('');
     if (cleaned.length >= 4) {
@@ -271,9 +306,11 @@ export function PosScreen({
         }}
         autoFocus={!isModalOpen}
         showSoftInputOnFocus={false}
+        editable={!isModalOpen}
         blurOnSubmit={false}
         autoCapitalize="characters"
         autoCorrect={false}
+        keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'visible-password'}
         caretHidden
       />
 
@@ -555,11 +592,11 @@ const styles = StyleSheet.create({
   },
   hiddenScannerInput: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    width: 2,
-    height: 2,
-    opacity: 0.01,
+    top: 8,
+    left: 14,
+    width: 120,
+    height: 32,
+    opacity: 0.02,
   },
   container: {
     paddingHorizontal: 14,

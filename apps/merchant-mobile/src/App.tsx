@@ -143,6 +143,7 @@ function MerchantApp() {
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [recentPayments, setRecentPayments] = useState<PaymentResponse[]>([]);
   const [selectedItemSummary, setSelectedItemSummary] = useState<string | null>(null);
+  const [selectedItemPrice, setSelectedItemPrice] = useState<number | null>(null);
 
   async function refreshOfflineCardCache() {
     try {
@@ -341,8 +342,9 @@ function MerchantApp() {
           {activeTab === 'menu' && (
             <MenuScreen
               merchantId={merchantId}
-              onSelectMenu={(summary) => {
+              onSelectMenu={(summary, price) => {
                 setSelectedItemSummary(summary);
+                setSelectedItemPrice(price ?? null);
                 setActiveTab('pos');
               }}
               onGoToPos={() => setActiveTab('pos')}
@@ -354,7 +356,11 @@ function MerchantApp() {
               isOffline={isOffline}
               pauseScanner={false}
               selectedItemSummary={selectedItemSummary}
-              onClearItemSummary={() => setSelectedItemSummary(null)}
+              initialAmount={selectedItemPrice}
+              onClearItemSummary={() => {
+                setSelectedItemSummary(null);
+                setSelectedItemPrice(null);
+              }}
               onPaymentSuccess={handlePaymentSuccess}
             />
           )}

@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -14,7 +16,7 @@ import { MerchantMenuItem } from '../types';
 
 interface MenuScreenProps {
   merchantId: number;
-  onSelectMenu: (itemSummary: string) => void;
+  onSelectMenu: (itemSummary: string, price?: number) => void;
   onGoToPos: () => void;
 }
 
@@ -58,7 +60,7 @@ function storageKey(merchantId: number): string {
 }
 
 export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenProps) {
-  const [menus, setMenus] = useState<MerchantMenuItem[]>(DEFAULT_MENUS);
+  const [menus, setMenus] = useState<MerchantMenuItem[]>([]);
   const [selectedMenu, setSelectedMenu] = useState<MerchantMenuItem | null>(null);
   const [pickedOptions, setPickedOptions] = useState<string[]>([]);
   const [customOptionText, setCustomOptionText] = useState('');
@@ -66,7 +68,18 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
   // Add new main menu modal
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [newMenuName, setNewMenuName] = useState('');
-  const [newMenuOptionsText, setNewMenuOptionsText] = useState('หมู, ไก่, ทะเล, หมูกรอบ');
+  const [newMenuPrice, setNewMenuPrice] = useState('');
+  const [newMenuImage, setNewMenuImage] = useState('🍛');
+  const [newMenuOptions, setNewMenuOptions] = useState<Array<{ name: string; extraPrice: string }>>([
+    { name: 'หมู', extraPrice: '' },
+    { name: 'ไก่', extraPrice: '' },
+    { name: 'ทะเล', extraPrice: '10' },
+    { name: 'หมูกรอบ', extraPrice: '10' },
+  ]);
+  const [newMenuSizeOptions, setNewMenuSizeOptions] = useState<Array<{ name: string; extraPrice: string }>>([
+    { name: 'ธรรมดา', extraPrice: '' },
+    { name: 'พิเศษ', extraPrice: '10' },
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -74,8 +87,8 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
       .then((raw) => {
         if (!active || !raw) return;
         const parsed = JSON.parse(raw) as MerchantMenuItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMenus(parsed);
+        if (Array.isArray(parsed)) {
+          setMenus(parsed.filter((m) => m.id.startsWith('custom-')));
         }
       })
       .catch(() => {});
@@ -110,8 +123,33 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
     }
     const summary =
       allParts.length > 0 ? `${selectedMenu.name} (${allParts.join(', ')})` : selectedMenu.name;
+
+    const basePrice = (selectedMenu as MerchantMenuItem & { basePrice?: number }).basePrice ?? 0;
+    const extraTotal = pickedOptions.reduce((sum, opt) => {
+      const m = opt.match(/\(\+(\d+)\)/);
+      return sum + (m ? Number(m[1]) : 0);
+    }, 0);
+    const totalPrice = basePrice + extraTotal;
+
     setSelectedMenu(null);
-    onSelectMenu(summary);
+    onSelectMenu(summary, totalPrice > 0 ? totalPrice : undefined);
+  }
+
+  async function handlePickImage() {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('ต้องอนุญาตการเข้าถึงรูปภาพ', 'กรุณาอนุญาตการเข้าถึงคลังรูปภาพเพื่ออัพโหลดรูปเมนู');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      setNewMenuImage(result.assets[0].uri);
+    }
   }
 
   function handleAddMenu() {
@@ -120,20 +158,44 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
       Alert.alert('กรุณากรอกชื่อเมนู', 'ระบุชื่อเมนูหลักที่ต้องการเพิ่ม เช่น ราดหน้า');
       return;
     }
-    const parsedOptions = newMenuOptionsText
-      .split(',')
-      .map((s) => s.trim())
+    const parsedOptions = newMenuOptions
+      .map((o) => {
+        const optName = o.name.trim();
+        if (!optName) return '';
+        const price = o.extraPrice.trim();
+        return price ? `${optName} (+${price})` : optName;
+      })
       .filter(Boolean);
 
-    const newItem: MerchantMenuItem = {
+    const parsedSizeOptions = newMenuSizeOptions
+      .map((o) => {
+        const optName = o.name.trim();
+        if (!optName) return '';
+        const price = o.extraPrice.trim();
+        return price ? `${optName} (+${price})` : optName;
+      })
+      .filter(Boolean);
+
+    const parsedPrice = Number(newMenuPrice.trim());
+    const newItem: MerchantMenuItem & { imageUri?: string; basePrice?: number; sizeOptions?: string[] } = {
       id: `custom-${Date.now()}`,
       name,
       options: parsedOptions.length > 0 ? parsedOptions : ['ธรรมดา', 'พิเศษ'],
       allowCustomOption: true,
+      imageUri: newMenuImage.trim() || '🍽️',
+      basePrice: Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : undefined,
+      sizeOptions: parsedSizeOptions,
     };
     saveMenus([...menus, newItem]);
     setNewMenuName('');
-    setNewMenuOptionsText('หมู, ไก่, ทะเล, หมูกรอบ');
+    setNewMenuPrice('');
+    setNewMenuImage('🍛');
+    setNewMenuOptions([
+      { name: 'หมู', extraPrice: '' },
+      { name: 'ไก่', extraPrice: '' },
+      { name: 'ทะเล', extraPrice: '10' },
+      { name: 'หมูกรอบ', extraPrice: '10' },
+    ]);
     setAddModalVisible(false);
   }
 
@@ -159,23 +221,31 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
       <View style={styles.headerCard}>
         <View style={styles.headerTextWrap}>
           <Text style={styles.title}>เลือกเมนูอาหาร</Text>
-          <Text style={styles.subtitle}>
-            กดเมนูเพื่อเลือกเนื้อสัตว์/รายละเอียด แล้วไปหน้าคิดเงิน
+          <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
+            แตะเมนูเพื่อคิดเงิน หรือกดเพิ่มเมนู
           </Text>
         </View>
         <TouchableOpacity
           style={styles.skipPosBtn}
-          onPress={onGoToPos}
+          onPress={() => setAddModalVisible(true)}
           activeOpacity={0.8}
         >
-          <Text style={styles.skipPosBtnText}>คิดเงินเลย →</Text>
+          <Text style={styles.skipPosBtnText}>＋ เพิ่มเมนู / อื่นๆ</Text>
         </TouchableOpacity>
       </View>
 
       {/* Menu Grid */}
       <View style={styles.grid}>
+        {menus.length === 0 ? (
+          <View style={{ width: '100%', alignItems: 'center', paddingVertical: 40 }}>
+            <Text style={{ color: '#64748B', fontSize: 15, fontWeight: '600' }}>
+              ยังไม่มีเมนูที่เพิ่มไว้ กดปุ่ม "＋ เพิ่มเมนู / อื่นๆ" ด้านบนได้เลย
+            </Text>
+          </View>
+        ) : null}
         {menus.map((item) => {
           const isCustom = item.id.startsWith('custom-');
+          const imgUri = (item as MerchantMenuItem & { imageUri?: string }).imageUri;
           return (
             <TouchableOpacity
               key={item.id}
@@ -184,11 +254,29 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
               onLongPress={() => handleRemoveCustomMenu(item)}
               activeOpacity={0.8}
             >
-              <View style={styles.menuCardTop}>
-                <Text style={styles.menuEmoji}>🍽️</Text>
+              <View style={{ position: 'relative', marginBottom: 8 }}>
+                {imgUri && !/^\p{Emoji}/u.test(imgUri) ? (
+                  <Image
+                    source={{ uri: imgUri }}
+                    style={{ width: '100%', height: 120, borderRadius: 12, resizeMode: 'cover' }}
+                  />
+                ) : (
+                  <View
+                    style={{
+                      width: '100%',
+                      height: 120,
+                      borderRadius: 12,
+                      backgroundColor: '#F1F5F9',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 40 }}>{imgUri || '🍽️'}</Text>
+                  </View>
+                )}
                 {isCustom ? (
                   <TouchableOpacity
-                    style={styles.removeBtn}
+                    style={[styles.removeBtn, { position: 'absolute', top: 6, right: 6 }]}
                     onPress={() => handleRemoveCustomMenu(item)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
@@ -196,26 +284,20 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
                   </TouchableOpacity>
                 ) : null}
               </View>
-              <Text style={styles.menuName} numberOfLines={2}>
-                {item.name}
-              </Text>
-              <Text style={styles.menuHint} numberOfLines={1}>
-                {item.options.slice(0, 3).join(' • ')}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <Text style={[styles.menuName, { flex: 1, marginBottom: 0 }]} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                {(item as MerchantMenuItem & { basePrice?: number }).basePrice ? (
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#2563EB' }}>
+                    ฿{(item as MerchantMenuItem & { basePrice?: number }).basePrice}
+                  </Text>
+                ) : null}
+              </View>
             </TouchableOpacity>
           );
         })}
 
-        {/* Add Other Main Menu Card */}
-        <TouchableOpacity
-          style={[styles.menuCard, styles.addMenuCard]}
-          onPress={() => setAddModalVisible(true)}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.addMenuPlus}>＋</Text>
-          <Text style={styles.addMenuText}>อื่นๆ / เพิ่มเมนู</Text>
-          <Text style={styles.addMenuHint}>เพิ่มเมนูใหม่ของร้าน</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Option Picker Modal */}
@@ -234,45 +316,157 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.sectionLabel}>เนื้อสัตว์ / ประเภท</Text>
-            <View style={styles.pillWrap}>
-              {(selectedMenu?.options ?? []).map((opt) => {
-                const active = pickedOptions.includes(opt);
-                return (
-                  <TouchableOpacity
-                    key={opt}
-                    style={[styles.optionPill, active && styles.optionPillActive]}
-                    onPress={() => toggleOption(opt)}
-                    activeOpacity={0.75}
-                  >
-                    <Text style={[styles.optionText, active && styles.optionTextActive]}>
-                      {active ? '✓ ' : ''}
-                      {opt}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+              {(selectedMenu as (MerchantMenuItem & { imageUri?: string }) | null)?.imageUri &&
+              !/^\p{Emoji}/u.test(
+                (selectedMenu as (MerchantMenuItem & { imageUri?: string }) | null)?.imageUri || '',
+              ) ? (
+                <Image
+                  source={{
+                    uri: (selectedMenu as MerchantMenuItem & { imageUri?: string }).imageUri,
+                  }}
+                  style={{
+                    width: '100%',
+                    height: 160,
+                    borderRadius: 14,
+                    marginBottom: 12,
+                    resizeMode: 'cover',
+                  }}
+                />
+              ) : null}
+              <Text style={styles.sectionLabel}>เนื้อสัตว์ / ประเภท</Text>
+              <View style={{ gap: 8, marginBottom: 12 }}>
+                {(selectedMenu?.options ?? []).map((opt) => {
+                  const active = pickedOptions.includes(opt);
+                  const match = opt.match(/^(.*?)\s*\(\+(\d+)\)$/);
+                  const label = match ? match[1] : opt;
+                  const extra = match ? `+${match[2]}` : null;
+                  return (
+                    <TouchableOpacity
+                      key={opt}
+                      onPress={() => toggleOption(opt)}
+                      activeOpacity={0.75}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: active ? '#2563EB' : '#CBD5E1',
+                        backgroundColor: active ? '#EFF6FF' : '#FFFFFF',
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <View
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: 10,
+                            borderWidth: 2,
+                            borderColor: active ? '#2563EB' : '#94A3B8',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {active ? (
+                            <View
+                              style={{
+                                width: 10,
+                                height: 10,
+                                borderRadius: 5,
+                                backgroundColor: '#2563EB',
+                              }}
+                            />
+                          ) : null}
+                        </View>
+                        <Text
+                          style={{
+                            fontSize: 15,
+                            fontWeight: active ? '700' : '500',
+                            color: active ? '#1E3A8A' : '#1E293B',
+                          }}
+                        >
+                          {label}
+                        </Text>
+                      </View>
+                      {extra ? (
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#2563EB' }}>{extra}</Text>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
-            <Text style={styles.sectionLabel}>เพิ่มเติม</Text>
-            <View style={styles.pillWrap}>
-              {EXTRA_OPTIONS.map((opt) => {
-                const active = pickedOptions.includes(opt);
-                return (
-                  <TouchableOpacity
-                    key={opt}
-                    style={[styles.optionPill, active && styles.optionPillActive]}
-                    onPress={() => toggleOption(opt)}
-                    activeOpacity={0.75}
-                  >
-                    <Text style={[styles.optionText, active && styles.optionTextActive]}>
-                      {active ? '✓ ' : ''}
-                      {opt}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+              <Text style={styles.sectionLabel}>เพิ่มเติม</Text>
+              <View style={{ gap: 8, marginBottom: 12 }}>
+                {((selectedMenu as (MerchantMenuItem & { sizeOptions?: string[] }) | null)?.sizeOptions?.length
+                  ? (selectedMenu as MerchantMenuItem & { sizeOptions?: string[] }).sizeOptions!
+                  : EXTRA_OPTIONS
+                ).map((opt) => {
+                  const active = pickedOptions.includes(opt);
+                  const match = opt.match(/^(.*?)\s*\(\+(\d+)\)$/);
+                  const label = match ? match[1] : opt;
+                  const extra = match ? `+${match[2]}` : null;
+                  return (
+                    <TouchableOpacity
+                      key={opt}
+                      onPress={() => toggleOption(opt)}
+                      activeOpacity={0.75}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 10,
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: active ? '#2563EB' : '#CBD5E1',
+                        backgroundColor: active ? '#EFF6FF' : '#FFFFFF',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: 10,
+                          borderWidth: 2,
+                          borderColor: active ? '#2563EB' : '#94A3B8',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {active ? (
+                          <View
+                            style={{
+                              width: 10,
+                              height: 10,
+                              borderRadius: 5,
+                              backgroundColor: '#2563EB',
+                            }}
+                          />
+                        ) : null}
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flex: 1 }}>
+                        <Text
+                          style={{
+                            fontSize: 15,
+                            fontWeight: active ? '700' : '500',
+                            color: active ? '#1E3A8A' : '#1E293B',
+                          }}
+                        >
+                          {label}
+                        </Text>
+                        {extra ? (
+                          <Text style={{ fontSize: 14, fontWeight: '700', color: '#2563EB' }}>{extra}</Text>
+                        ) : null}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
 
             <Text style={styles.sectionLabel}>อื่นๆ (พิมพ์เพิ่มเองถ้าไม่มีในรายการ)</Text>
             <TextInput
@@ -319,23 +513,212 @@ export function MenuScreen({ merchantId, onSelectMenu, onGoToPos }: MenuScreenPr
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.sectionLabel}>ชื่อเมนู</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="เช่น ราดหน้า, ผัดซีอิ๊ว, ข้าวมันไก่"
-              placeholderTextColor="#94A3B8"
-              value={newMenuName}
-              onChangeText={setNewMenuName}
-            />
+            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+              <Text style={styles.sectionLabel}>รูปภาพเมนู</Text>
+              <TouchableOpacity
+                onPress={handlePickImage}
+                style={{
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1.5,
+                  borderColor: '#93C5FD',
+                  borderStyle: 'dashed',
+                  borderRadius: 14,
+                  height: 96,
+                  marginBottom: 12,
+                  overflow: 'hidden',
+                }}
+                activeOpacity={0.8}
+              >
+                {newMenuImage && !/^\p{Emoji}/u.test(newMenuImage) ? (
+                  <Image
+                    source={{ uri: newMenuImage }}
+                    style={{ width: '100%', height: '100%', resizeMode: 'cover' }}
+                  />
+                ) : (
+                  <View style={{ alignItems: 'center', gap: 6 }}>
+                    <View style={{ alignItems: 'center' }}>
+                      <View
+                        style={{
+                          width: 14,
+                          height: 4,
+                          backgroundColor: '#2563EB',
+                          borderTopLeftRadius: 3,
+                          borderTopRightRadius: 3,
+                        }}
+                      />
+                      <View
+                        style={{
+                          width: 34,
+                          height: 22,
+                          borderRadius: 6,
+                          borderWidth: 2,
+                          borderColor: '#2563EB',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: 5,
+                            borderWidth: 2,
+                            borderColor: '#2563EB',
+                          }}
+                        />
+                      </View>
+                    </View>
+                    <Text style={{ color: '#2563EB', fontWeight: '700', fontSize: 12 }}>
+                      อัพโหลดรูปภาพ
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
 
-            <Text style={styles.sectionLabel}>ตัวเลือกย่อย (คั่นด้วยเครื่องหมาย ,)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="เช่น หมู, ไก่, ทะเล, หมูกรอบ"
-              placeholderTextColor="#94A3B8"
-              value={newMenuOptionsText}
-              onChangeText={setNewMenuOptionsText}
-            />
+              <Text style={styles.sectionLabel}>ชื่อเมนู</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="เช่น ราดหน้า, ผัดซีอิ๊ว, ข้าวมันไก่"
+                placeholderTextColor="#94A3B8"
+                value={newMenuName}
+                onChangeText={setNewMenuName}
+              />
+
+              <Text style={styles.sectionLabel}>ราคาเมนู (บาท)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="เช่น 40, 45, 50"
+                placeholderTextColor="#94A3B8"
+                keyboardType="numeric"
+                value={newMenuPrice}
+                onChangeText={setNewMenuPrice}
+              />
+
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                <Text style={styles.sectionLabel}>ตัวเลือกย่อย (เพิ่ม/ลด/แก้ไขได้)</Text>
+                <TouchableOpacity
+                  onPress={() => setNewMenuOptions([...newMenuOptions, { name: '', extraPrice: '' }])}
+                  style={{
+                    backgroundColor: '#EFF6FF',
+                    borderRadius: 8,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderWidth: 1,
+                    borderColor: '#BFDBFE',
+                  }}
+                >
+                  <Text style={{ color: '#1D4ED8', fontWeight: '700', fontSize: 12 }}>+ เพิ่มตัวเลือก</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ gap: 8, marginTop: 6, marginBottom: 10 }}>
+                {newMenuOptions.map((opt, idx) => (
+                  <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 9,
+                        borderWidth: 1.5,
+                        borderColor: '#94A3B8',
+                      }}
+                    />
+                    <TextInput
+                      style={[styles.input, { flex: 1, marginBottom: 0, paddingVertical: 8 }]}
+                      placeholder="ชื่อตัวเลือก เช่น หมูสับ"
+                      placeholderTextColor="#94A3B8"
+                      value={opt.name}
+                      onChangeText={(val) => {
+                        const next = [...newMenuOptions];
+                        next[idx] = { ...next[idx], name: val };
+                        setNewMenuOptions(next);
+                      }}
+                    />
+                    <TextInput
+                      style={[styles.input, { width: 68, marginBottom: 0, paddingVertical: 8, textAlign: 'center' }]}
+                      placeholder="+ราคา"
+                      placeholderTextColor="#94A3B8"
+                      keyboardType="numeric"
+                      value={opt.extraPrice}
+                      onChangeText={(val) => {
+                        const next = [...newMenuOptions];
+                        next[idx] = { ...next[idx], extraPrice: val };
+                        setNewMenuOptions(next);
+                      }}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setNewMenuOptions(newMenuOptions.filter((_, i) => i !== idx))}
+                      style={{ paddingHorizontal: 6, paddingVertical: 6 }}
+                    >
+                      <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 16 }}>✕</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                <Text style={styles.sectionLabel}>ธรรมดา / พิเศษ</Text>
+                <TouchableOpacity
+                  onPress={() => setNewMenuSizeOptions([...newMenuSizeOptions, { name: '', extraPrice: '' }])}
+                  style={{
+                    backgroundColor: '#EFF6FF',
+                    borderRadius: 8,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderWidth: 1,
+                    borderColor: '#BFDBFE',
+                  }}
+                >
+                  <Text style={{ color: '#1D4ED8', fontWeight: '700', fontSize: 12 }}>+ เพิ่มตัวเลือก</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ gap: 8, marginTop: 6, marginBottom: 10 }}>
+                {newMenuSizeOptions.map((opt, idx) => (
+                  <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 9,
+                        borderWidth: 1.5,
+                        borderColor: '#94A3B8',
+                      }}
+                    />
+                    <TextInput
+                      style={[styles.input, { flex: 1, marginBottom: 0, paddingVertical: 8 }]}
+                      placeholder="เช่น ธรรมดา, พิเศษ"
+                      placeholderTextColor="#94A3B8"
+                      value={opt.name}
+                      onChangeText={(val) => {
+                        const next = [...newMenuSizeOptions];
+                        next[idx] = { ...next[idx], name: val };
+                        setNewMenuSizeOptions(next);
+                      }}
+                    />
+                    <TextInput
+                      style={[styles.input, { width: 68, marginBottom: 0, paddingVertical: 8, textAlign: 'center' }]}
+                      placeholder="+ราคา"
+                      placeholderTextColor="#94A3B8"
+                      keyboardType="numeric"
+                      value={opt.extraPrice}
+                      onChangeText={(val) => {
+                        const next = [...newMenuSizeOptions];
+                        next[idx] = { ...next[idx], extraPrice: val };
+                        setNewMenuSizeOptions(next);
+                      }}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setNewMenuSizeOptions(newMenuSizeOptions.filter((_, i) => i !== idx))}
+                      style={{ paddingHorizontal: 6, paddingVertical: 6 }}
+                    >
+                      <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 16 }}>✕</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
