@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PosScreen } from './screens/PosScreen';
+import { MenuScreen } from './screens/MenuScreen';
 import { SyncScreen } from './screens/SyncScreen';
 import { VoidScreen } from './screens/VoidScreen';
 import { SummaryScreen } from './screens/SummaryScreen';
@@ -33,7 +34,7 @@ import {
   VoidResponse,
 } from './types';
 
-type Tab = 'pos' | 'sync' | 'void' | 'summary';
+type Tab = 'menu' | 'pos' | 'sync' | 'void' | 'summary';
 
 function SignalBars({ isOffline }: { isOffline: boolean }) {
   const activeColor = isOffline ? 'rgba(255,255,255,0.45)' : '#FFFFFF';
@@ -49,6 +50,18 @@ function SignalBars({ isOffline }: { isOffline: boolean }) {
 
 function NavTabIcon({ tab, active }: { tab: Tab; active: boolean }) {
   const color = active ? '#1E64EE' : '#6B7A99';
+
+  if (tab === 'menu') {
+    return (
+      <View style={styles.navIconWrap}>
+        <View style={[styles.voidBillSheet, { borderColor: color, width: 18, height: 20 }]}>
+          <View style={[styles.voidBillLine, { backgroundColor: color, width: 10 }]} />
+          <View style={[styles.voidBillLine, { backgroundColor: color, width: 10 }]} />
+          <View style={[styles.voidBillLineShort, { backgroundColor: color, width: 7 }]} />
+        </View>
+      </View>
+    );
+  }
 
   if (tab === 'pos') {
     return (
@@ -125,10 +138,11 @@ function MerchantApp() {
 
   const [merchant, setMerchant] = useState<MerchantProfile | null>(null);
   const [hydratingSession, setHydratingSession] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<Tab>('pos');
+  const [activeTab, setActiveTab] = useState<Tab>('menu');
   const [merchantId, setMerchantId] = useState<number>(1);
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [recentPayments, setRecentPayments] = useState<PaymentResponse[]>([]);
+  const [selectedItemSummary, setSelectedItemSummary] = useState<string | null>(null);
 
   async function refreshOfflineCardCache() {
     try {
@@ -324,11 +338,23 @@ function MerchantApp() {
 
         {/* Main Tab Content */}
         <View style={styles.content}>
+          {activeTab === 'menu' && (
+            <MenuScreen
+              merchantId={merchantId}
+              onSelectMenu={(summary) => {
+                setSelectedItemSummary(summary);
+                setActiveTab('pos');
+              }}
+              onGoToPos={() => setActiveTab('pos')}
+            />
+          )}
           {activeTab === 'pos' && (
             <PosScreen
               merchantId={merchantId}
               isOffline={isOffline}
               pauseScanner={false}
+              selectedItemSummary={selectedItemSummary}
+              onClearItemSummary={() => setSelectedItemSummary(null)}
               onPaymentSuccess={handlePaymentSuccess}
             />
           )}
@@ -343,6 +369,7 @@ function MerchantApp() {
             <SummaryScreen
               merchantId={merchantId}
               recentPayments={recentPayments}
+              isOffline={isOffline}
             />
           )}
         </View>
@@ -351,6 +378,7 @@ function MerchantApp() {
         <View style={[styles.bottomNav, { paddingBottom: bottomInset }]}>
           {(
             [
+              { id: 'menu', label: 'เมนูอาหาร' },
               { id: 'pos', label: 'เครื่องคิดเงิน' },
               { id: 'sync', label: 'ซิงก์ข้อมูล' },
               { id: 'void', label: 'ยกเลิกบิล' },

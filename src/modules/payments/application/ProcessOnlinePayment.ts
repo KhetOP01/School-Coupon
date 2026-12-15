@@ -8,6 +8,7 @@ export interface ProcessOnlinePaymentInput {
   readonly merchant: { id: number } | null;
   readonly rfidUid: string;
   readonly amount: string;
+  readonly itemSummary?: string | null;
 }
 
 export interface ProcessOnlinePaymentResult {
@@ -17,6 +18,7 @@ export interface ProcessOnlinePaymentResult {
   readonly amount: string;
   readonly paymentMode: 'ONLINE';
   readonly walletBalance: string;
+  readonly itemSummary?: string | null;
   readonly createdAt: Date;
 }
 
@@ -75,6 +77,7 @@ export class ProcessOnlinePayment {
       cardId: studentCard.cardId,
       amount: paymentAmount,
       createdAt: now,
+      itemSummary: input.itemSummary?.trim() ? input.itemSummary.trim().slice(0, 255) : null,
     });
 
     const { walletBalance } = await this.paymentRepository.savePaymentAndDeductWallet(payment, false);
@@ -86,6 +89,7 @@ export class ProcessOnlinePayment {
       amount: payment.amount.toString(),
       paymentMode: 'ONLINE',
       walletBalance,
+      itemSummary: payment.itemSummary,
       createdAt: payment.createdAt,
     };
   }

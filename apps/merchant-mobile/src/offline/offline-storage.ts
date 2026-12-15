@@ -79,6 +79,7 @@ export class OfflineStorageManager {
     merchantId: number;
     rfidUid: string;
     amount: number;
+    itemSummary?: string;
     now?: Date;
   }): { record: OfflinePaymentRecord; remainingBalance: number } {
     const now = params.now ?? new Date();
@@ -116,6 +117,7 @@ export class OfflineStorageManager {
       merchantId: params.merchantId,
       rfidUid: params.rfidUid,
       amount: params.amount.toFixed(2),
+      ...(params.itemSummary?.trim() ? { itemSummary: params.itemSummary.trim() } : {}),
       createdAt: now.toISOString(),
       synced: false,
     };

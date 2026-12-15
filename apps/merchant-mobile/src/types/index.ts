@@ -16,6 +16,7 @@ export interface PaymentResponse {
   amount: string;
   walletBalance: string;
   receiptNumber?: string;
+  itemSummary?: string;
   createdAt: string;
 }
 
@@ -24,8 +25,16 @@ export interface OfflinePaymentRecord {
   merchantId: number;
   rfidUid: string;
   amount: string;
+  itemSummary?: string;
   createdAt: string; // ISO String
   synced: boolean;
+}
+
+export interface MerchantMenuItem {
+  id: string;
+  name: string;
+  options: string[];
+  allowCustomOption?: boolean;
 }
 
 export interface VoidResponse {
@@ -63,4 +72,72 @@ export interface OfflineCardCacheItem {
 export interface OfflineCardCacheResponse {
   syncedAt: string;
   cards: OfflineCardCacheItem[];
+}
+
+export interface MerchantWalletOverviewResponse {
+  merchant: {
+    id: number;
+    merchantCode: string;
+    name: string;
+    status: 'active' | 'suspended' | 'inactive';
+    stallCode: string | null;
+  };
+  payoutAccount: {
+    bankName: string | null;
+    accountNumber: string | null;
+    accountName: string | null;
+  };
+  wallet: {
+    todaySales: number;
+    todayTxCount: number;
+    totalSales: number;
+    totalRentDeducted: number;
+    totalWithdrawn: number;
+    availableBalance: number;
+    effectiveMonthlyRent: number;
+    rentDeductedThisMonth: boolean;
+  };
+  schedule: {
+    currentBillingMonth: string;
+    todayDayOfMonth: number;
+    isLastDayOfMonth: boolean;
+    withdrawStartDay: number;
+    withdrawEndDay: number;
+    enforceWithdrawWindow: boolean;
+    isWithdrawWindowOpen: boolean;
+  };
+}
+
+export interface MerchantWalletDailyItem {
+  id: string;
+  entryType: 'DAILY_SALE' | 'WITHDRAW' | 'DEDUCT_RENT';
+  payoutMethod: 'CASH' | 'BANK_TRANSFER' | null;
+  amount: number;
+  txCount: number;
+  onlineCount: number;
+  offlineCount: number;
+  billingMonth: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface MerchantWalletLedgerItem {
+  id: string;
+  entryType: 'SALE' | 'WITHDRAW' | 'DEDUCT_RENT';
+  payoutMethod: 'CASH' | 'BANK_TRANSFER' | null;
+  amount: number;
+  billingMonth: string | null;
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface MerchantWalletTransactionsResponse {
+  merchant: {
+    id: number;
+    merchantCode: string;
+    name: string;
+  };
+  dailyItems: MerchantWalletDailyItem[];
+  items: MerchantWalletLedgerItem[];
 }

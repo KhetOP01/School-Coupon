@@ -10,6 +10,7 @@ export interface SyncOfflinePaymentInput {
   readonly rfidUid: string;
   readonly amount: string;
   readonly offlineCreatedAt: string;
+  readonly itemSummary?: string | null;
 }
 
 export interface SyncOfflinePaymentResult {
@@ -20,6 +21,7 @@ export interface SyncOfflinePaymentResult {
   readonly paymentMode: 'OFFLINE';
   readonly walletBalance: string;
   readonly duplicate: boolean;
+  readonly itemSummary?: string | null;
   readonly createdAt: Date;
 }
 
@@ -98,6 +100,7 @@ export class SyncOfflinePayment {
       amount: paymentAmount,
       offlineTrxId: input.offlineTrxId,
       createdAt,
+      itemSummary: input.itemSummary?.trim() ? input.itemSummary.trim().slice(0, 255) : null,
     });
 
     const { walletBalance } = await this.paymentRepository.savePaymentAndDeductWallet(payment, true);
@@ -110,6 +113,7 @@ export class SyncOfflinePayment {
       paymentMode: 'OFFLINE',
       walletBalance,
       duplicate: false,
+      itemSummary: payment.itemSummary,
       createdAt: payment.createdAt,
     };
   }

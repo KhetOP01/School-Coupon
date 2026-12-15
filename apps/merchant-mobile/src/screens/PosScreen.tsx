@@ -18,6 +18,8 @@ interface PosScreenProps {
   merchantId: number;
   isOffline?: boolean;
   pauseScanner?: boolean;
+  selectedItemSummary?: string | null;
+  onClearItemSummary?: () => void;
   onPaymentSuccess?: (res: PaymentResponse) => void;
 }
 
@@ -48,6 +50,8 @@ export function PosScreen({
   merchantId,
   isOffline = false,
   pauseScanner = false,
+  selectedItemSummary = null,
+  onClearItemSummary,
   onPaymentSuccess,
 }: PosScreenProps) {
   const [amount, setAmount] = useState('');
@@ -58,6 +62,7 @@ export function PosScreen({
   const [manualModalVisible, setManualModalVisible] = useState(false);
   const [manualUidDraft, setManualUidDraft] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cooldownNotice, setCooldownNotice] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{
     amount: string;
     walletBalance: string;
@@ -66,6 +71,8 @@ export function PosScreen({
 
   const scannerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastChargedRef = useRef<{ uid: string; at: number } | null>(null);
   const latestBufferRef = useRef('');
 
   const isModalOpen = pauseScanner || scanModalVisible || manualModalVisible || successData !== null;
@@ -82,8 +89,19 @@ export function PosScreen({
   useEffect(() => {
     return () => {
       if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+      if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
     };
   }, []);
+
+  function showCooldownWarning(msg: string) {
+    setCooldownNotice(msg);
+    if (cooldownTimerRef.current) {
+      clearTimeout(cooldownTimerRef.current);
+    }
+    cooldownTimerRef.current = setTimeout(() => {
+      setCooldownNotice(null);
+    }, 2500);
+  }
 
   function commitScannedUid(raw: string) {
     if (scanTimerRef.current) {
@@ -94,6 +112,12 @@ export function PosScreen({
     latestBufferRef.current = '';
     setScanBuffer('');
     if (cleaned.length >= 4) {
+      const last = lastChargedRef.current;
+      if (last && last.uid === cleaned && Date.now() - last.at < 5000) {
+        showCooldownWarning('เพิ่งชำระเงินด้วยบัตรนี้ไป กรุณารอสักครู่ (กันสแกนซ้ำ 5 วิ)');
+        return;
+      }
+      setCooldownNotice(null);
       setRfidUid(cleaned);
       setSuccessData(null);
     }
@@ -168,9 +192,11 @@ export function PosScreen({
           merchantId,
           rfidUid: uid,
           amount: amountNum,
+          itemSummary: selectedItemSummary ?? undefined,
         });
 
         const formattedBal = remainingBalance.toFixed(2);
+        lastChargedRef.current = { uid, at: Date.now() };
         setKnownBalances((prev) => ({ ...prev, [uid]: formattedBal }));
         setSuccessData({
           amount: record.amount,
@@ -178,6 +204,8 @@ export function PosScreen({
           mode: 'OFFLINE',
         });
         setAmount('');
+        setRfidUid('');
+        onClearItemSummary?.();
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดโหมด Offline';
         Alert.alert('ชำระเงินแบบ Offline ไม่สำเร็จ', message);
@@ -189,12 +217,14 @@ export function PosScreen({
         const res = await merchantApi.processOnlinePayment({
           rfidUid: uid,
           amount: amountNum.toFixed(2),
+          itemSummary: selectedItemSummary ?? undefined,
         });
 
         const balNum = parseFloat(res.walletBalance);
         if (!isNaN(balNum)) {
           offlineStorage.updateCachedBalance(uid, balNum);
         }
+        lastChargedRef.current = { uid, at: Date.now() };
         setKnownBalances((prev) => ({ ...prev, [uid]: res.walletBalance }));
         setSuccessData({
           amount: res.amount,
@@ -202,6 +232,8 @@ export function PosScreen({
           mode: 'ONLINE',
         });
         setAmount('');
+        setRfidUid('');
+        onClearItemSummary?.();
         if (onPaymentSuccess) onPaymentSuccess(res);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'ชำระเงินไม่สำเร็จ';
@@ -300,6 +332,33 @@ export function PosScreen({
           </Text>
         </TouchableOpacity>
       </View>
+
+      {cooldownNotice ? (
+        <View style={styles.cooldownBanner}>
+          <Text style={styles.cooldownBannerText}>⏳ {cooldownNotice}</Text>
+        </View>
+      ) : null}
+
+      {/* Selected Menu Summary Banner (if coming from MenuScreen) */}
+      {selectedItemSummary ? (
+        <View style={styles.selectedMenuBanner}>
+          <View style={styles.selectedMenuTextWrap}>
+            <Text style={styles.selectedMenuLabel}>รายการอาหารที่เลือก:</Text>
+            <Text style={styles.selectedMenuValue} numberOfLines={2}>
+              {selectedItemSummary}
+            </Text>
+          </View>
+          {onClearItemSummary ? (
+            <TouchableOpacity
+              style={styles.selectedMenuClearBtn}
+              onPress={onClearItemSummary}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.selectedMenuClearText}>✕</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Amount Input Card */}
       <View style={styles.amountCard}>
@@ -939,5 +998,57 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+  selectedMenuBanner: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  selectedMenuTextWrap: {
+    flex: 1,
+  },
+  selectedMenuLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#2563EB',
+  },
+  selectedMenuValue: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1E3A8A',
+    marginTop: 1,
+  },
+  selectedMenuClearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#DBEAFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedMenuClearText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#1D4ED8',
+  },
+  cooldownBanner: {
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  cooldownBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#92400E',
   },
 });

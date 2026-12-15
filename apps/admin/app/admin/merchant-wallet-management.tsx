@@ -67,16 +67,6 @@ interface DailySummaryItem {
   createdAt: string;
 }
 
-function formatDateOnly(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString('th-TH', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
 function formatMoney(amount: number): string {
   return amount.toLocaleString('th-TH', {
     minimumFractionDigits: 2,
@@ -93,6 +83,28 @@ function formatDateTime(iso: string): string {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+  });
+}
+
+function toBangkokDateKey(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function formatBangkokDateKey(dateKey: string): string {
+  const date = new Date(`${dateKey}T12:00:00+07:00`);
+  if (Number.isNaN(date.getTime())) return dateKey;
+  return date.toLocaleDateString('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
   });
 }
 
@@ -146,6 +158,7 @@ export default function MerchantWalletManagement({
   const [ledgerTarget, setLedgerTarget] = useState<MerchantWalletItem | null>(null);
   const [ledgerMonth, setLedgerMonth] = useState('');
   const [ledgerView, setLedgerView] = useState<'daily' | 'detail'>('daily');
+  const [selectedLedgerDate, setSelectedLedgerDate] = useState<string | null>(null);
   const [dailyLedgerItems, setDailyLedgerItems] = useState<DailySummaryItem[]>([]);
   const [ledgerItems, setLedgerItems] = useState<WalletLedgerItem[]>([]);
   const [ledgerLoading, setLedgerLoading] = useState(false);
@@ -239,6 +252,7 @@ export default function MerchantWalletManagement({
     setLedgerTarget(item);
     setLedgerMonth('');
     setLedgerView('daily');
+    setSelectedLedgerDate(null);
     void loadLedger(item.merchantId, '');
   }
 
@@ -1147,6 +1161,7 @@ export default function MerchantWalletManagement({
                   value={ledgerMonth}
                   onChange={(e) => {
                     setLedgerMonth(e.target.value);
+                    setSelectedLedgerDate(null);
                     void loadLedger(ledgerTarget.merchantId, e.target.value);
                   }}
                   style={{
@@ -1176,7 +1191,10 @@ export default function MerchantWalletManagement({
             <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.85rem' }}>
               <button
                 type="button"
-                onClick={() => setLedgerView('daily')}
+                onClick={() => {
+                  setLedgerView('daily');
+                  setSelectedLedgerDate(null);
+                }}
                 style={{
                   padding: '0.38rem 0.85rem',
                   borderRadius: '8px',
@@ -1192,7 +1210,10 @@ export default function MerchantWalletManagement({
               </button>
               <button
                 type="button"
-                onClick={() => setLedgerView('detail')}
+                onClick={() => {
+                  setLedgerView('detail');
+                  setSelectedLedgerDate(null);
+                }}
                 style={{
                   padding: '0.38rem 0.85rem',
                   borderRadius: '8px',
@@ -1214,61 +1235,245 @@ export default function MerchantWalletManagement({
                   กำลังโหลดรายการ...
                 </div>
               ) : ledgerView === 'daily' ? (
-                dailyLedgerItems.length === 0 ? (
+                selectedLedgerDate ? (
+                  (() => {
+                    const dayItems = ledgerItems.filter(
+                      (tx) => toBangkokDateKey(tx.createdAt) === selectedLedgerDate,
+                    );
+                    const dayIncome = dayItems
+                      .filter((tx) => tx.entryType === 'SALE')
+                      .reduce((sum, tx) => sum + tx.amount, 0);
+                    const dayOutflow = dayItems
+                      .filter((tx) => tx.entryType !== 'SALE')
+                      .reduce((sum, tx) => sum + tx.amount, 0);
+                    return (
+                      <div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '0.5rem',
+                            padding: '0.7rem 0.75rem',
+                            background: '#f8fafc',
+                            borderBottom: '1px solid #e2e8f0',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLedgerDate(null)}
+                              style={{
+                                padding: '0.32rem 0.7rem',
+                                borderRadius: '7px',
+                                border: '1px solid #cbd5e1',
+                                background: '#ffffff',
+                                color: '#1e293b',
+                                fontSize: '0.8rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              ← กลับไปรายวัน
+                            </button>
+                            <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9rem' }}>
+                              รายการวันที่ {formatBangkokDateKey(selectedLedgerDate)}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                            <span style={{ color: '#15803d' }}>เงินเข้า +฿{formatMoney(dayIncome)}</span>
+                            <span style={{ color: '#dc2626' }}>เงินออก -฿{formatMoney(dayOutflow)}</span>
+                            <span style={{ color: '#475569' }}>({dayItems.length} รายการ)</span>
+                          </div>
+                        </div>
+                        {dayItems.length === 0 ? (
+                          <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                            ไม่พบรายการย่อยในวันที่เลือก
+                          </div>
+                        ) : (
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                            <thead>
+                              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                                <th style={{ padding: '0.6rem 0.7rem' }}>วันเวลา</th>
+                                <th style={{ padding: '0.6rem 0.7rem' }}>ประเภท</th>
+                                <th style={{ padding: '0.6rem 0.7rem' }}>รายละเอียด</th>
+                                <th style={{ padding: '0.6rem 0.7rem', textAlign: 'right' }}>จำนวนเงิน</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {dayItems.map((tx) => {
+                                const isIncome = tx.entryType === 'SALE';
+                                const typeLabel =
+                                  tx.entryType === 'SALE'
+                                    ? 'เงินเข้า (ขายสินค้า)'
+                                    : tx.entryType === 'DEDUCT_RENT'
+                                      ? 'หักค่าที่สิ้นเดือน'
+                                      : tx.payoutMethod === 'BANK_TRANSFER'
+                                        ? 'เบิกเงินออก (โอนธนาคาร)'
+                                        : 'เบิกเงินออก (เงินสด)';
+                                return (
+                                  <tr key={tx.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                    <td style={{ padding: '0.6rem 0.7rem', color: '#475569' }}>
+                                      {formatDateTime(tx.createdAt)}
+                                    </td>
+                                    <td style={{ padding: '0.6rem 0.7rem', fontWeight: 600 }}>
+                                      {typeLabel}
+                                    </td>
+                                    <td style={{ padding: '0.6rem 0.7rem', color: '#64748b' }}>
+                                      {tx.note ?? '-'}
+                                    </td>
+                                    <td
+                                      style={{
+                                        padding: '0.6rem 0.7rem',
+                                        textAlign: 'right',
+                                        fontWeight: 700,
+                                        color: isIncome ? '#15803d' : '#dc2626',
+                                      }}
+                                    >
+                                      {isIncome ? '+' : '-'}฿{formatMoney(tx.amount)}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    );
+                  })()
+                ) : dailyLedgerItems.length === 0 ? (
                   <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
                     ไม่พบรายการเดินบัญชีในช่วงที่เลือก
                   </div>
                 ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-                    <thead>
-                      <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
-                        <th style={{ padding: '0.6rem 0.7rem' }}>วันที่</th>
-                        <th style={{ padding: '0.6rem 0.7rem' }}>ประเภท</th>
-                        <th style={{ padding: '0.6rem 0.7rem' }}>รายละเอียด</th>
-                        <th style={{ padding: '0.6rem 0.7rem', textAlign: 'right' }}>จำนวนเงิน</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dailyLedgerItems.map((tx) => {
-                        const isIncome = tx.entryType === 'DAILY_SALE';
-                        const typeLabel =
-                          tx.entryType === 'DAILY_SALE'
-                            ? 'สรุปยอดเงินเข้าประจำวัน'
-                            : tx.entryType === 'DEDUCT_RENT'
-                              ? 'หักค่าที่สิ้นเดือน'
-                              : tx.payoutMethod === 'BANK_TRANSFER'
-                                ? 'เบิกเงินออก (โอนธนาคาร)'
-                                : 'เบิกเงินออก (เงินสด)';
-                        const detailText =
-                          tx.entryType === 'DAILY_SALE'
-                            ? `${tx.txCount} รายการ (ONLINE ${tx.onlineCount} / OFFLINE ${tx.offlineCount})`
-                            : (tx.note ?? '-');
-                        return (
-                          <tr key={tx.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                            <td style={{ padding: '0.6rem 0.7rem', color: '#475569' }}>
-                              {isIncome ? formatDateOnly(tx.createdAt) : formatDateTime(tx.createdAt)}
-                            </td>
-                            <td style={{ padding: '0.6rem 0.7rem', fontWeight: 600 }}>
-                              {typeLabel}
-                            </td>
-                            <td style={{ padding: '0.6rem 0.7rem', color: '#64748b' }}>
-                              {detailText}
-                            </td>
-                            <td
-                              style={{
-                                padding: '0.6rem 0.7rem',
-                                textAlign: 'right',
-                                fontWeight: 700,
-                                color: isIncome ? '#15803d' : '#dc2626',
-                              }}
-                            >
-                              {isIncome ? '+' : '-'}฿{formatMoney(tx.amount)}
-                            </td>
+                  (() => {
+                    const groupedByDate = new Map<
+                      string,
+                      {
+                        dateKey: string;
+                        salesAmount: number;
+                        salesCount: number;
+                        onlineCount: number;
+                        offlineCount: number;
+                        withdrawnAmount: number;
+                        withdrawCount: number;
+                        rentAmount: number;
+                      }
+                    >();
+
+                    for (const tx of dailyLedgerItems) {
+                      const dateKey = toBangkokDateKey(tx.createdAt);
+                      if (!dateKey) continue;
+                      const existing = groupedByDate.get(dateKey) ?? {
+                        dateKey,
+                        salesAmount: 0,
+                        salesCount: 0,
+                        onlineCount: 0,
+                        offlineCount: 0,
+                        withdrawnAmount: 0,
+                        withdrawCount: 0,
+                        rentAmount: 0,
+                      };
+                      if (tx.entryType === 'DAILY_SALE') {
+                        existing.salesAmount += tx.amount;
+                        existing.salesCount += tx.txCount;
+                        existing.onlineCount += tx.onlineCount;
+                        existing.offlineCount += tx.offlineCount;
+                      } else if (tx.entryType === 'WITHDRAW') {
+                        existing.withdrawnAmount += tx.amount;
+                        existing.withdrawCount += 1;
+                      } else if (tx.entryType === 'DEDUCT_RENT') {
+                        existing.rentAmount += tx.amount;
+                      }
+                      groupedByDate.set(dateKey, existing);
+                    }
+
+                    const dayGroups = Array.from(groupedByDate.values()).sort((a, b) =>
+                      b.dateKey.localeCompare(a.dateKey),
+                    );
+
+                    return (
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                        <thead>
+                          <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                            <th style={{ padding: '0.6rem 0.7rem' }}>วันที่</th>
+                            <th style={{ padding: '0.6rem 0.7rem' }}>สรุปรายการประจำวัน</th>
+                            <th style={{ padding: '0.6rem 0.7rem', textAlign: 'right' }}>ยอดสุทธิวันนั้น</th>
+                            <th style={{ padding: '0.6rem 0.7rem', textAlign: 'right' }}>ดูรายละเอียด</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                        </thead>
+                        <tbody>
+                          {dayGroups.map((day) => {
+                            const netDay = day.salesAmount - day.withdrawnAmount - day.rentAmount;
+                            const summaryParts: string[] = [];
+                            if (day.salesCount > 0) {
+                              summaryParts.push(
+                                `ขาย ${day.salesCount} รายการ (+฿${formatMoney(day.salesAmount)})`,
+                              );
+                            }
+                            if (day.withdrawCount > 0) {
+                              summaryParts.push(
+                                `เบิกออก ${day.withdrawCount} ครั้ง (-฿${formatMoney(day.withdrawnAmount)})`,
+                              );
+                            }
+                            if (day.rentAmount > 0) {
+                              summaryParts.push(`หักค่าที่ (-฿${formatMoney(day.rentAmount)})`);
+                            }
+                            return (
+                              <tr
+                                key={day.dateKey}
+                                onClick={() => setSelectedLedgerDate(day.dateKey)}
+                                style={{
+                                  borderBottom: '1px solid #f1f5f9',
+                                  cursor: 'pointer',
+                                }}
+                                title="คลิกเพื่อดูรายการย่อยของวันนี้"
+                              >
+                                <td style={{ padding: '0.65rem 0.7rem', fontWeight: 700, color: '#0f172a' }}>
+                                  {formatBangkokDateKey(day.dateKey)}
+                                </td>
+                                <td style={{ padding: '0.65rem 0.7rem', color: '#475569' }}>
+                                  {summaryParts.join(' • ') || '-'}
+                                </td>
+                                <td
+                                  style={{
+                                    padding: '0.65rem 0.7rem',
+                                    textAlign: 'right',
+                                    fontWeight: 700,
+                                    color: netDay >= 0 ? '#15803d' : '#dc2626',
+                                  }}
+                                >
+                                  {netDay >= 0 ? '+' : '-'}฿{formatMoney(Math.abs(netDay))}
+                                </td>
+                                <td style={{ padding: '0.65rem 0.7rem', textAlign: 'right' }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedLedgerDate(day.dateKey);
+                                    }}
+                                    style={{
+                                      padding: '0.28rem 0.65rem',
+                                      borderRadius: '7px',
+                                      border: '1px solid #bfdbfe',
+                                      background: '#eff6ff',
+                                      color: '#1d4ed8',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    ดูรายการย่อย →
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    );
+                  })()
                 )
               ) : ledgerItems.length === 0 ? (
                 <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>

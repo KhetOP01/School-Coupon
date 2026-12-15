@@ -1,5 +1,7 @@
 import {
   MerchantLoginResponse,
+  MerchantWalletOverviewResponse,
+  MerchantWalletTransactionsResponse,
   OfflineCardCacheResponse,
   OfflinePaymentRecord,
   PaymentResponse,
@@ -151,6 +153,7 @@ export class MerchantApiClient {
   async processOnlinePayment(params: {
     rfidUid: string;
     amount: string;
+    itemSummary?: string;
   }): Promise<PaymentResponse> {
     const res = await fetch(`${this.baseUrl}/merchant/payments`, {
       method: 'POST',
@@ -158,6 +161,7 @@ export class MerchantApiClient {
       body: JSON.stringify({
         rfidUid: params.rfidUid,
         amount: params.amount,
+        ...(params.itemSummary?.trim() ? { itemSummary: params.itemSummary.trim() } : {}),
       }),
     });
 
@@ -187,6 +191,7 @@ export class MerchantApiClient {
         rfidUid: record.rfidUid,
         amount: record.amount,
         offlineCreatedAt: record.createdAt,
+        ...(record.itemSummary?.trim() ? { itemSummary: record.itemSummary.trim() } : {}),
       }),
     });
 
@@ -214,6 +219,41 @@ export class MerchantApiClient {
     }
 
     return (await res.json()) as VoidResponse;
+  }
+
+  /**
+   * ดึงภาพรวมบัญชีกลางของร้านค้า (ยอดขาย, ค่าเช่า, ยอดเบิก, คงเหลือ, บัญชีรับโอน)
+   */
+  async getWalletOverview(): Promise<MerchantWalletOverviewResponse> {
+    const res = await fetch(`${this.baseUrl}/merchant/wallet`, {
+      method: 'GET',
+      headers: this.headers,
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `โหลดข้อมูลบัญชีกลางไม่สำเร็จ (${res.status})`);
+    }
+
+    return (await res.json()) as MerchantWalletOverviewResponse;
+  }
+
+  /**
+   * ดึงประวัติรายการบัญชีกลางของร้านค้า (สรุปรายวัน, เบิกเงิน, หักค่าเช่า)
+   */
+  async getWalletTransactions(month?: string): Promise<MerchantWalletTransactionsResponse> {
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+    const res = await fetch(`${this.baseUrl}/merchant/wallet/transactions${query}`, {
+      method: 'GET',
+      headers: this.headers,
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `โหลดประวัติบัญชีกลางไม่สำเร็จ (${res.status})`);
+    }
+
+    return (await res.json()) as MerchantWalletTransactionsResponse;
   }
 }
 

@@ -60,6 +60,7 @@ export interface SpendingHistoryTransaction {
   readonly paymentMode: 'ONLINE' | 'OFFLINE';
   readonly status: 'COMPLETED' | 'VOIDED';
   readonly voidReason: string | null;
+  readonly itemSummary?: string | null;
   readonly createdAt: string;
 }
 
