@@ -445,6 +445,11 @@ export function SpendingHistoryScreen({
                       >
                         {tx.merchantName}
                       </Text>
+                      {tx.itemSummary ? (
+                        <Text style={styles.txItemSummary} numberOfLines={2}>
+                          รายการ: {tx.itemSummary}
+                        </Text>
+                      ) : null}
                       <View style={styles.txMetaRow}>
                         <Text style={styles.txTime}>
                           {formatTransactionTimestamp(tx.createdAt, period)}
@@ -891,6 +896,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#0F172A',
+  },
+  txItemSummary: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#1D4ED8',
   },
   txTextMuted: {
     color: '#64748B',

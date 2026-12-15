@@ -70,6 +70,7 @@ export interface SpendingHistoryTransaction {
   paymentMode: 'ONLINE' | 'OFFLINE';
   status: 'COMPLETED' | 'VOIDED';
   voidReason: string | null;
+  itemSummary?: string | null;
   createdAt: string;
 }
 

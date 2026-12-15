@@ -165,8 +165,8 @@ export class PostgresPaymentRepository implements PaymentRepository {
 
       // Insert payment record
       await client.query(
-        `INSERT INTO payments (id, student_id, merchant_id, card_id, amount, payment_mode, offline_trx_id, status, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        `INSERT INTO payments (id, student_id, merchant_id, card_id, amount, payment_mode, offline_trx_id, status, item_summary, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           payment.id,
           payment.studentId,
@@ -176,6 +176,7 @@ export class PostgresPaymentRepository implements PaymentRepository {
           payment.paymentMode,
           payment.offlineTrxId,
           payment.status,
+          payment.itemSummary,
           payment.createdAt,
         ],
       );

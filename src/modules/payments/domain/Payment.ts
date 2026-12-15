@@ -11,6 +11,7 @@ export interface CreateOnlinePaymentProps {
   cardId: number;
   amount: PaymentAmount;
   createdAt: Date;
+  itemSummary?: string | null;
 }
 
 export interface CreateOfflineSyncPaymentProps {
@@ -21,6 +22,7 @@ export interface CreateOfflineSyncPaymentProps {
   amount: PaymentAmount;
   offlineTrxId: string;
   createdAt: Date;
+  itemSummary?: string | null;
 }
 
 export interface RestoredPaymentProps {
@@ -35,6 +37,7 @@ export interface RestoredPaymentProps {
   status?: PaymentStatus;
   voidedAt?: Date | null;
   voidReason?: string | null;
+  itemSummary?: string | null;
 }
 
 export class Payment {
@@ -54,6 +57,7 @@ export class Payment {
     status: PaymentStatus = 'COMPLETED',
     voidedAt: Date | null = null,
     voidReason: string | null = null,
+    readonly itemSummary: string | null = null,
   ) {
     this._status = status;
     this._voidedAt = voidedAt;
@@ -104,6 +108,7 @@ export class Payment {
       'COMPLETED',
       null,
       null,
+      props.itemSummary ?? null,
     );
   }
 
@@ -120,6 +125,7 @@ export class Payment {
       'COMPLETED',
       null,
       null,
+      props.itemSummary ?? null,
     );
   }
 
@@ -136,6 +142,7 @@ export class Payment {
       props.status ?? 'COMPLETED',
       props.voidedAt ?? null,
       props.voidReason ?? null,
+      props.itemSummary ?? null,
     );
   }
 }

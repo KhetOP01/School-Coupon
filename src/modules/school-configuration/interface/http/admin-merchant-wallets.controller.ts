@@ -450,7 +450,11 @@ export class AdminMerchantWalletsController {
            NULL::varchar AS payout_method,
            p.amount,
            to_char(p.created_at AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM') AS billing_month,
-           ('ยอดขาย (' || p.payment_mode || ')')::varchar AS note,
+           CASE
+             WHEN p.item_summary IS NOT NULL AND TRIM(p.item_summary) <> ''
+             THEN (p.item_summary || ' (' || p.payment_mode || ')')::varchar
+             ELSE ('ยอดขาย (' || p.payment_mode || ')')::varchar
+           END AS note,
            NULL::varchar AS created_by,
            p.created_at
          FROM payments AS p

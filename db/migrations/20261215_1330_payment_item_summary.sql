@@ -1,0 +1,2 @@
+ALTER TABLE payments
+  ADD COLUMN IF NOT EXISTS item_summary VARCHAR(255);

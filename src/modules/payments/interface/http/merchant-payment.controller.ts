@@ -25,6 +25,10 @@ class OnlinePaymentDto {
   @IsString()
   @IsNotEmpty()
   amount!: string;
+
+  @IsOptional()
+  @IsString()
+  itemSummary?: string;
 }
 
 class OfflinePaymentSyncDto {
@@ -43,6 +47,10 @@ class OfflinePaymentSyncDto {
   @IsString()
   @IsNotEmpty()
   offlineCreatedAt!: string;
+
+  @IsOptional()
+  @IsString()
+  itemSummary?: string;
 }
 
 class VoidPaymentDto {
@@ -92,6 +100,7 @@ export class MerchantPaymentController {
       merchant,
       rfidUid: dto.rfidUid,
       amount: dto.amount,
+      itemSummary: dto.itemSummary,
     });
 
     return {
@@ -101,6 +110,7 @@ export class MerchantPaymentController {
       amount: result.amount,
       paymentMode: result.paymentMode,
       walletBalance: result.walletBalance,
+      ...(result.itemSummary ? { itemSummary: result.itemSummary } : {}),
       createdAt: result.createdAt.toISOString(),
     };
   }
@@ -120,6 +130,7 @@ export class MerchantPaymentController {
       rfidUid: dto.rfidUid,
       amount: dto.amount,
       offlineCreatedAt: dto.offlineCreatedAt,
+      itemSummary: dto.itemSummary,
     });
 
     return {
@@ -130,6 +141,7 @@ export class MerchantPaymentController {
       paymentMode: result.paymentMode,
       walletBalance: result.walletBalance,
       duplicate: result.duplicate,
+      ...(result.itemSummary ? { itemSummary: result.itemSummary } : {}),
       createdAt: result.createdAt.toISOString(),
     };
   }

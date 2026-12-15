@@ -31,6 +31,7 @@ interface PaymentHistoryRow {
   payment_mode: 'ONLINE' | 'OFFLINE';
   status: 'COMPLETED' | 'VOIDED';
   void_reason: string | null;
+  item_summary: string | null;
   created_at: Date;
 }
 
@@ -105,6 +106,7 @@ export class PostgresStudentSpendingHistoryGateway
          p.payment_mode,
          p.status,
          p.void_reason,
+         p.item_summary,
          p.created_at
        FROM payments p
        INNER JOIN merchants m ON m.id = p.merchant_id
@@ -163,6 +165,7 @@ export class PostgresStudentSpendingHistoryGateway
       paymentMode: row.payment_mode,
       status: row.status,
       voidReason: row.void_reason,
+      itemSummary: row.item_summary,
       createdAt: row.created_at.toISOString(),
     }));
 

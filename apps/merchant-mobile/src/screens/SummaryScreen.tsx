@@ -1,10 +1,44 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
-import { PaymentResponse } from '../types';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { merchantApi } from '../api/merchant-api';
+import {
+  MerchantWalletDailyItem,
+  MerchantWalletOverviewResponse,
+  PaymentResponse,
+} from '../types';
 
 interface SummaryScreenProps {
   merchantId: number;
   recentPayments?: PaymentResponse[];
+  isOffline?: boolean;
+}
+
+function formatMoney(value: number): string {
+  return value.toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('th-TH', {
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function TrendChartIcon() {
@@ -41,33 +75,118 @@ function CoinStackIcon() {
   );
 }
 
-export function SummaryScreen({ merchantId, recentPayments = [] }: SummaryScreenProps) {
+export function SummaryScreen({
+  merchantId,
+  recentPayments = [],
+  isOffline = false,
+}: SummaryScreenProps) {
   const [infoVisible, setInfoVisible] = useState(false);
-  const grossSales = recentPayments.reduce((acc, p) => acc + parseFloat(p.amount), 0);
-  const netAmount = grossSales;
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [overview, setOverview] = useState<MerchantWalletOverviewResponse | null>(null);
+  const [dailyItems, setDailyItems] = useState<MerchantWalletDailyItem[]>([]);
+
+  const loadWalletData = useCallback(
+    async (isPullRefresh = false) => {
+      if (isOffline) {
+        setErrorMsg(null);
+        return;
+      }
+      if (isPullRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setErrorMsg(null);
+      try {
+        const [walletRes, txRes] = await Promise.all([
+          merchantApi.getWalletOverview(),
+          merchantApi.getWalletTransactions(),
+        ]);
+        setOverview(walletRes);
+        setDailyItems(txRes.dailyItems.slice(0, 20));
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'ไม่สามารถโหลดข้อมูลบัญชีกลางได้',
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [isOffline],
+  );
+
+  useEffect(() => {
+    void loadWalletData(false);
+  }, [loadWalletData, recentPayments.length]);
+
+  const localSales = recentPayments.reduce((acc, p) => acc + parseFloat(p.amount), 0);
+  const todaySales = overview ? overview.wallet.todaySales : localSales;
+  const todayTxCount = overview ? overview.wallet.todayTxCount : recentPayments.length;
+  const availableBalance = overview ? overview.wallet.availableBalance : localSales;
+
+  const scheduleText = isOffline
+    ? 'โหมดออฟไลน์ — แสดงยอดขายเฉพาะในเครื่อง'
+    : overview
+      ? overview.schedule.enforceWithdrawWindow
+        ? overview.schedule.isWithdrawWindowOpen
+          ? `เปิดให้เบิกเงินวันนี้ (วันที่ ${overview.schedule.withdrawStartDay}-${overview.schedule.withdrawEndDay})`
+          : `นอกรอบเบิกเงิน (เปิดวันที่ ${overview.schedule.withdrawStartDay}-${overview.schedule.withdrawEndDay})`
+        : 'เบิกเงินได้ทุกวันตามรอบบัญชีโรงเรียน'
+      : 'กำลังเชื่อมต่อข้อมูลบัญชีกลาง...';
 
   return (
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void loadWalletData(true)}
+          colors={['#1E5EEA']}
+        />
+      }
     >
       {/* Page Title Card */}
       <View style={styles.titleCard}>
         <View style={styles.titleLeft}>
           <TrendChartIcon />
           <View style={styles.titleTextWrap}>
-            <Text style={styles.title}>สรุปยอดขายประจำวัน (Sales Summary)</Text>
-            <Text style={styles.subtitle}>แสดงข้อมูลยอดขายในวันนี้แบบสรุป</Text>
+            <Text style={styles.title}>สรุปยอดขายและบัญชีกลาง</Text>
+            <Text style={styles.subtitle}>
+              {isOffline
+                ? 'โหมดออฟไลน์ (ยอดเฉพาะในเครื่อง)'
+                : 'ซิงก์ข้อมูลจากระบบบัญชีกลางโรงเรียน'}
+            </Text>
           </View>
         </View>
 
-        <View style={styles.todayPill}>
-          <Text style={styles.todayText}>วันนี้</Text>
-        </View>
+        <TouchableOpacity
+          style={styles.todayPill}
+          onPress={() => void loadWalletData(true)}
+          activeOpacity={0.75}
+          disabled={isOffline || loading || refreshing}
+        >
+          {loading || refreshing ? (
+            <ActivityIndicator size="small" color="#1E3A8A" />
+          ) : (
+            <Text style={styles.todayText}>{isOffline ? 'ออฟไลน์' : 'รีเฟรช'}</Text>
+          )}
+        </TouchableOpacity>
       </View>
 
-      {/* Main Net Revenue Hero Card */}
+      {errorMsg ? (
+        <View style={styles.errorBanner}>
+          <Text style={styles.errorBannerText}>
+            เชื่อมต่อบัญชีกลางไม่สำเร็จ: {errorMsg}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Main Central Wallet Hero Card */}
       <View style={styles.heroCard}>
         <View style={styles.heroGlowCircle} />
         <View style={styles.heroRays}>
@@ -76,18 +195,20 @@ export function SummaryScreen({ merchantId, recentPayments = [] }: SummaryScreen
           <View style={[styles.heroRay, { transform: [{ rotate: '15deg' }], marginTop: 6 }]} />
         </View>
 
-        <Text style={styles.heroSubtitle}>ยอดเงินสุทธิที่จะได้รับรวมวันนี้ (บาท)</Text>
+        <Text style={styles.heroSubtitle}>
+          {overview ? 'ยอดเงินคงเหลือในบัญชีกลาง (บาท)' : 'ยอดขายในรอบล่าสุด (บาท)'}
+        </Text>
 
         <View style={styles.heroAmountRow}>
           <WhiteWalletIcon />
-          <Text style={styles.heroAmount}>฿{netAmount.toFixed(2)}</Text>
+          <Text style={styles.heroAmount}>฿{formatMoney(availableBalance)}</Text>
         </View>
 
         <View style={styles.heroBadge}>
           <View style={styles.clockCircle}>
             <Text style={styles.clockHand}>◷</Text>
           </View>
-          <Text style={styles.heroBadgeText}>ระยะเวลารอบล่าสุด : 00:00:00 น.</Text>
+          <Text style={styles.heroBadgeText}>{scheduleText}</Text>
         </View>
       </View>
 
@@ -99,7 +220,7 @@ export function SummaryScreen({ merchantId, recentPayments = [] }: SummaryScreen
               <View style={styles.docLine} />
               <View style={[styles.docLine, { width: 7 }]} />
             </View>
-            <Text style={styles.detailTitle}>รายละเอียดการคำนวณ (BR SETTLE-01)</Text>
+            <Text style={styles.detailTitle}>รายละเอียดบัญชีกลาง (Wallet Summary)</Text>
           </View>
 
           <TouchableOpacity
@@ -115,32 +236,179 @@ export function SummaryScreen({ merchantId, recentPayments = [] }: SummaryScreen
         <View style={styles.headerDivider} />
 
         <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>ยอดขายทั้งหมด (Gross Sales):</Text>
-          <Text style={styles.detailVal}>฿{grossSales.toFixed(2)}</Text>
+          <Text style={styles.detailLabel}>ยอดขายวันนี้ ({todayTxCount} รายการ):</Text>
+          <Text style={styles.detailVal}>฿{formatMoney(todaySales)}</Text>
         </View>
+
+        {overview ? (
+          <>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>ยอดขายสะสมทั้งหมด:</Text>
+              <Text style={styles.detailVal}>฿{formatMoney(overview.wallet.totalSales)}</Text>
+            </View>
+
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>
+                หักค่าเช่าสะสม (฿{formatMoney(overview.wallet.effectiveMonthlyRent)}/เดือน):
+              </Text>
+              <Text style={[styles.detailVal, styles.deductVal]}>
+                -฿{formatMoney(overview.wallet.totalRentDeducted)}
+              </Text>
+            </View>
+
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>ยอดที่เบิก/โอนออกไปแล้ว:</Text>
+              <Text style={[styles.detailVal, styles.deductVal]}>
+                -฿{formatMoney(overview.wallet.totalWithdrawn)}
+              </Text>
+            </View>
+          </>
+        ) : null}
 
         <View style={styles.netHighlightRow}>
           <View style={styles.netLabelWrap}>
             <CoinStackIcon />
-            <Text style={styles.totalLabel}>ยอดเงินสุทธิ (Net Amount):</Text>
+            <Text style={styles.totalLabel}>
+              {overview ? 'ยอดคงเหลือเบิกได้:' : 'ยอดขายสุทธิในเครื่อง:'}
+            </Text>
           </View>
-          <Text style={styles.totalVal}>฿{netAmount.toFixed(2)}</Text>
+          <Text style={styles.totalVal}>฿{formatMoney(availableBalance)}</Text>
         </View>
 
-        <View style={styles.countRow}>
-          <View style={styles.countLabelWrap}>
-            <View style={styles.infoCircle}>
-              <Text style={styles.infoCircleText}>i</Text>
+        {overview ? (
+          <View style={styles.countRow}>
+            <View style={styles.countLabelWrap}>
+              <View style={styles.infoCircle}>
+                <Text style={styles.infoCircleText}>i</Text>
+              </View>
+              <Text style={styles.detailLabel}>
+                ค่าเช่าเดือน {overview.schedule.currentBillingMonth}:
+              </Text>
             </View>
-            <Text style={styles.detailLabel}>จำนวนรายการทั้งหมด:</Text>
+            <Text
+              style={[
+                styles.detailVal,
+                {
+                  color: overview.wallet.rentDeductedThisMonth ? '#059669' : '#D97706',
+                },
+              ]}
+            >
+              {overview.wallet.rentDeductedThisMonth ? 'หักแล้ว' : 'รอหักสิ้นเดือน'}
+            </Text>
           </View>
-          <Text style={styles.detailVal}>{recentPayments.length} รายการ</Text>
+        ) : null}
+      </View>
+
+      {/* Payout Account Card */}
+      <View style={styles.detailCard}>
+        <View style={styles.detailHeader}>
+          <Text style={styles.detailTitle}>บัญชีรับโอนเงินของร้าน</Text>
+          {overview?.merchant.stallCode ? (
+            <View style={styles.stallBadge}>
+              <Text style={styles.stallBadgeText}>ล็อค {overview.merchant.stallCode}</Text>
+            </View>
+          ) : null}
         </View>
+        <View style={styles.headerDivider} />
+        {overview?.payoutAccount.accountNumber ? (
+          <View style={styles.payoutBox}>
+            <Text style={styles.payoutBank}>
+              {overview.payoutAccount.bankName || 'ธนาคาร / พร้อมเพย์'}
+            </Text>
+            <Text style={styles.payoutAccNum}>{overview.payoutAccount.accountNumber}</Text>
+            {overview.payoutAccount.accountName ? (
+              <Text style={styles.payoutAccName}>
+                ชื่อบัญชี: {overview.payoutAccount.accountName}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <Text style={styles.payoutEmpty}>
+            {overview
+              ? 'ยังไม่ได้ผูกบัญชีธนาคารสำหรับโอนเงิน (ติดต่อฝ่ายบัญชีโรงเรียนเพื่อเพิ่มบัญชี)'
+              : 'เชื่อมต่ออินเทอร์เน็ตเพื่อตรวจสอบข้อมูลบัญชีรับโอน'}
+          </Text>
+        )}
+      </View>
+
+      {/* Recent Central Ledger History Card */}
+      <View style={styles.detailCard}>
+        <View style={styles.detailHeader}>
+          <Text style={styles.detailTitle}>ประวัติรายการบัญชีกลางล่าสุด</Text>
+          <Text style={styles.historyCountText}>{dailyItems.length} รายการ</Text>
+        </View>
+        <View style={styles.headerDivider} />
+
+        {dailyItems.length === 0 ? (
+          <Text style={styles.payoutEmpty}>
+            {isOffline
+              ? 'ไม่แสดงประวัติบัญชีกลางขณะออฟไลน์'
+              : 'ยังไม่มีประวัติรายการในบัญชีกลาง'}
+          </Text>
+        ) : (
+          <View style={styles.ledgerList}>
+            {dailyItems.map((item) => {
+              const isSale = item.entryType === 'DAILY_SALE';
+              const isWithdraw = item.entryType === 'WITHDRAW';
+              const badgeLabel = isSale
+                ? 'ยอดขายรายวัน'
+                : isWithdraw
+                  ? item.payoutMethod === 'BANK_TRANSFER'
+                    ? 'เบิกเงิน (โอนธนาคาร)'
+                    : 'เบิกเงิน (เงินสด)'
+                  : 'หักค่าเช่าล็อค';
+              return (
+                <View key={item.id} style={styles.ledgerRow}>
+                  <View style={styles.ledgerLeft}>
+                    <View
+                      style={[
+                        styles.ledgerBadge,
+                        isSale
+                          ? styles.badgeSale
+                          : isWithdraw
+                            ? styles.badgeWithdraw
+                            : styles.badgeRent,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.ledgerBadgeText,
+                          isSale
+                            ? styles.badgeSaleText
+                            : isWithdraw
+                              ? styles.badgeWithdrawText
+                              : styles.badgeRentText,
+                        ]}
+                      >
+                        {badgeLabel}
+                      </Text>
+                    </View>
+                    <Text style={styles.ledgerNote} numberOfLines={1}>
+                      {item.note || '-'}
+                    </Text>
+                    <Text style={styles.ledgerDate}>{formatDateTime(item.createdAt)}</Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.ledgerAmount,
+                      isSale ? styles.amountPositive : styles.amountNegative,
+                    ]}
+                  >
+                    {isSale ? '+' : '-'}฿{formatMoney(item.amount)}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
       </View>
 
       {/* Merchant Profile Card */}
       <View style={styles.merchantCard}>
-        <Text style={styles.merchantLabel}>รหัสร้านค้า: #{merchantId}</Text>
+        <Text style={styles.merchantLabel}>
+          รหัสร้านค้า: {overview?.merchant.merchantCode ?? `#${merchantId}`}
+        </Text>
         <Text style={styles.merchantSub}>สถานะบัญชี: เปิดใช้งานปกติ (Active)</Text>
       </View>
 
@@ -157,12 +425,12 @@ export function SummaryScreen({ merchantId, recentPayments = [] }: SummaryScreen
               <View style={styles.modalInfoBadge}>
                 <Text style={styles.modalInfoBadgeText}>i</Text>
               </View>
-              <Text style={styles.modalTitle}>รายการสรุปยอดและการโอนเงิน</Text>
+              <Text style={styles.modalTitle}>การทำงานของระบบบัญชีกลาง</Text>
             </View>
             <Text style={styles.modalBody}>
-              1. ระบบอัตโนมัติ ใช้เวลา 1-2 นาที เพื่อประมวลผลรายการทั้งหมดและสรุปยอดทุกวัน{'\n'}
-              2. หากมีรายการที่ยังไม่สมบูรณ์ จะถูกดำเนินการต่อโดยอัตโนมัติ{'\n'}
-              3. สามารถตรวจสอบได้ที่เมนู ประวัติการขาย
+              1. ยอดขายทั้งหมดจากการสแกนจ่าย (ออนไลน์และออฟไลน์ที่ซิงก์แล้ว) จะเข้าบัญชีกลางอัตโนมัติ{'\n'}
+              2. ระบบจะหักค่าเช่าล็อครายเดือนตามรอบบิลของโรงเรียน{'\n'}
+              3. ยอดคงเหลือสามารถเบิกเป็นเงินสดหรือให้ฝ่ายบัญชีโอนเข้าบัญชีธนาคารที่ผูกไว้ได้ตามรอบที่โรงเรียนกำหนด
             </Text>
             <TouchableOpacity
               style={styles.modalCloseBtn}
@@ -258,11 +526,26 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    minWidth: 64,
+    justifyContent: 'center',
   },
   todayText: {
     fontSize: 12,
     fontWeight: '700',
     color: '#1E3A8A',
+  },
+  errorBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  errorBannerText: {
+    color: '#B91C1C',
+    fontSize: 12,
+    fontWeight: '600',
   },
   heroCard: {
     backgroundColor: '#1E5EEA',
@@ -345,7 +628,7 @@ const styles = StyleSheet.create({
   },
   heroAmount: {
     color: '#FFFFFF',
-    fontSize: 38,
+    fontSize: 34,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -368,7 +651,7 @@ const styles = StyleSheet.create({
   },
   heroBadgeText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   detailCard: {
@@ -438,17 +721,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 7,
+    paddingVertical: 6,
+    gap: 8,
   },
   detailLabel: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: '#475569',
     fontWeight: '500',
+    flexShrink: 1,
   },
   detailVal: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#0F172A',
+  },
+  deductVal: {
+    color: '#DC2626',
   },
   netHighlightRow: {
     flexDirection: 'row',
@@ -480,7 +768,7 @@ const styles = StyleSheet.create({
     borderColor: '#DBEAFE',
   },
   totalLabel: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#0F172A',
   },
@@ -513,6 +801,118 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
+  },
+  stallBadge: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  stallBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#1D4ED8',
+  },
+  payoutBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 3,
+  },
+  payoutBank: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E3A8A',
+  },
+  payoutAccNum: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: 0.4,
+  },
+  payoutAccName: {
+    fontSize: 12.5,
+    color: '#475569',
+    fontWeight: '500',
+  },
+  payoutEmpty: {
+    fontSize: 12.5,
+    color: '#64748B',
+    paddingVertical: 6,
+  },
+  historyCountText: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  ledgerList: {
+    gap: 8,
+    marginTop: 4,
+  },
+  ledgerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    gap: 8,
+  },
+  ledgerLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  ledgerBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginBottom: 2,
+  },
+  badgeSale: {
+    backgroundColor: '#DCFCE7',
+  },
+  badgeWithdraw: {
+    backgroundColor: '#DBEAFE',
+  },
+  badgeRent: {
+    backgroundColor: '#FEF3C7',
+  },
+  ledgerBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  badgeSaleText: {
+    color: '#15803D',
+  },
+  badgeWithdrawText: {
+    color: '#1D4ED8',
+  },
+  badgeRentText: {
+    color: '#B45309',
+  },
+  ledgerNote: {
+    fontSize: 12.5,
+    color: '#0F172A',
+    fontWeight: '600',
+  },
+  ledgerDate: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  ledgerAmount: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  amountPositive: {
+    color: '#16A34A',
+  },
+  amountNegative: {
+    color: '#DC2626',
   },
   modalBackdrop: {
     flex: 1,
