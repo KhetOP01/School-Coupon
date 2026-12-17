@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   View,
   Text,
   TouchableOpacity,
@@ -144,6 +145,7 @@ function MerchantApp() {
   const [recentPayments, setRecentPayments] = useState<PaymentResponse[]>([]);
   const [selectedItemSummary, setSelectedItemSummary] = useState<string | null>(null);
   const [selectedItemPrice, setSelectedItemPrice] = useState<number | null>(null);
+  const [hideChrome, setHideChrome] = useState(false);
 
   async function refreshOfflineCardCache() {
     try {
@@ -214,7 +216,7 @@ function MerchantApp() {
   function handleLoginSuccess(session: MerchantLoginResponse, rememberMe = false) {
     setMerchant(session.merchant);
     setMerchantId(session.merchant.id);
-    setActiveTab('pos');
+    setActiveTab('menu');
     void refreshOfflineCardCache();
     if (rememberMe) {
       void saveRememberedMerchantAuth({
@@ -232,7 +234,7 @@ function MerchantApp() {
     void clearRememberedMerchantSessionOnly();
     setMerchant(null);
     setRecentPayments([]);
-    setActiveTab('pos');
+    setActiveTab('menu');
   }
 
   if (hydratingSession) {
@@ -272,13 +274,13 @@ function MerchantApp() {
 
       <View style={styles.screenWrapper}>
         {/* Top Royal Blue Header */}
+        {!hideChrome && (
         <View style={[styles.topHeader, { paddingTop: topInset + 10 }]}>
           <View style={styles.brandRow}>
-            <View style={styles.crestOuter}>
-              <View style={styles.crestInner}>
-                <Text style={styles.crestText}>🏫</Text>
-              </View>
-            </View>
+            <Image
+              source={require('../assets/logo.png')}
+              style={{ width: 44, height: 32, resizeMode: 'contain' }}
+            />
             <View style={styles.brandTextWrap}>
               <Text style={styles.appTitle} numberOfLines={1}>
                 {merchant.name}
@@ -336,12 +338,16 @@ function MerchantApp() {
             </TouchableOpacity>
           </View>
         </View>
+        )}
 
         {/* Main Tab Content */}
         <View style={styles.content}>
           {activeTab === 'menu' && (
             <MenuScreen
               merchantId={merchantId}
+              topInset={topInset}
+              bottomInset={bottomInset}
+              onDetailOpenChange={setHideChrome}
               onSelectMenu={(summary, price) => {
                 setSelectedItemSummary(summary);
                 setSelectedItemPrice(price ?? null);
@@ -381,6 +387,7 @@ function MerchantApp() {
         </View>
 
         {/* Full-Width Bottom Navigation Bar */}
+        {!hideChrome && (
         <View style={[styles.bottomNav, { paddingBottom: bottomInset }]}>
           {(
             [
@@ -413,6 +420,7 @@ function MerchantApp() {
             );
           })}
         </View>
+        )}
       </View>
     </View>
   );

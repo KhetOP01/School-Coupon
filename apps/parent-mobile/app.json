@@ -4,9 +4,14 @@
     "slug": "school-coupon-parent",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/logo.png",
     "userInterfaceStyle": "light",
     "android": {
-      "package": "com.schoolcoupon.parent"
+      "package": "com.schoolcoupon.parent",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "plugins": [
       "expo-asset",

@@ -234,6 +234,27 @@ function ParentApp() {
     };
   }, []);
 
+  // Poll student wallet balance & status every 3s for real-time updates
+  useEffect(() => {
+    if (!parent) return;
+    let active = true;
+    const timer = setInterval(async () => {
+      try {
+        const fresh = await parentApi.getMe();
+        if (!active) return;
+        if (fresh.students.length > 0) {
+          setStudents(fresh.students);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 3000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [parent]);
+
   function handleSelectStudent(id: number) {
     setSelectedStudentId(id);
     void loadRememberedParentAuth().then((saved) => {
@@ -368,7 +389,11 @@ function ParentApp() {
             topInset={topInset}
             onSelectStudent={handleSelectStudent}
             onSuccess={(newNextLimit) => {
-              updateStudent((prev) => ({ ...prev, nextDailyLimit: newNextLimit }));
+              updateStudent((prev) => ({
+                ...prev,
+                currentDailyLimit: newNextLimit,
+                nextDailyLimit: newNextLimit,
+              }));
               setCurrentScreen('home');
             }}
             onBack={() => setCurrentScreen('home')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -298,7 +299,10 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
         <CouponWatermark />
         <SchoolWatermark />
 
-        <SchoolCrestBadge />
+        <Image
+          source={require('../../assets/logo.png')}
+          style={{ width: 78, height: 56, resizeMode: 'contain', marginBottom: 10 }}
+        />
         <Text style={styles.heroTitle}>School Coupon</Text>
         <Text style={styles.heroSubtitle}>แอปพลิเคชันสำหรับผู้ปกครอง</Text>
 

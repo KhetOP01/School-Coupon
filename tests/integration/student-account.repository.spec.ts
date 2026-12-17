@@ -328,9 +328,9 @@ describe('StudentAccountPostgresRepository', () => {
 
     const loaded = await repository.findById(60);
     expect(loaded).not.toBeNull();
-    expect(loaded!.currentDailyLimit).toBe('200.00');
+    expect(loaded!.currentDailyLimit).toBe('150.00');
     expect(loaded!.nextDailyLimit).toBe('150.00');
-    expect(loaded!.dailyLimitEffectiveDate).toEqual(new Date('2026-11-11T00:00:00.000Z'));
+    expect(loaded!.dailyLimitEffectiveDate).toBeNull();
   });
 
   async function insertStudentAndCard(

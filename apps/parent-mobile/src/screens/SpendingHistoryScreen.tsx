@@ -454,11 +454,6 @@ export function SpendingHistoryScreen({
                         <Text style={styles.txTime}>
                           {formatTransactionTimestamp(tx.createdAt, period)}
                         </Text>
-                        <View style={styles.modePill}>
-                          <Text style={styles.modePillText}>
-                            {tx.paymentMode === 'ONLINE' ? 'ออนไลน์' : 'ออฟไลน์'}
-                          </Text>
-                        </View>
                         {isVoided && (
                           <View style={styles.voidPill}>
                             <Text style={styles.voidPillText}>ยกเลิกแล้ว</Text>

@@ -180,7 +180,6 @@ export function SyncScreen() {
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <View style={styles.syncBtnInner}>
-            <Text style={styles.syncBtnIcon}>↻</Text>
             <Text style={styles.syncButtonText}>
               ซิงก์ข้อมูลทั้งหมดทันที ({pendingCount} รายการ)
             </Text>
@@ -228,8 +227,18 @@ export function SyncScreen() {
             {queue.map((item) => (
               <View key={item.offlineTrxId} style={styles.queueItem}>
                 <View style={styles.queueMiddle}>
-                  <Text style={styles.queueUid} numberOfLines={1} adjustsFontSizeToFit>
-                    บัตร : {item.rfidUid}
+                  <Text style={styles.queueUid} numberOfLines={1} ellipsizeMode="tail">
+                    {(() => {
+                      const cardNames: Record<string, string> = {
+                        E280F3020000000145A58295: 'สมชาย ใจดี',
+                        E280F3020000000145A58285: 'สมหญิง รักเรียน',
+                        E280F3020000000145A5828D: 'ต้นกล้า มีสุข',
+                        E280F3020000000145A58289: 'น้ำใส สว่างจิต',
+                        E280F3020000000145A58291: 'ภูผา มั่นคง',
+                      };
+                      const studentName = cardNames[item.rfidUid] ?? `บัตร ${item.rfidUid}`;
+                      return item.itemSummary ? `${studentName} • ${item.itemSummary}` : studentName;
+                    })()}
                   </Text>
                   <Text style={styles.queueTime}>
                     ◷ เวลา : {new Date(item.createdAt).toLocaleString('th-TH')}

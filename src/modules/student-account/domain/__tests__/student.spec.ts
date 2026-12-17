@@ -227,19 +227,10 @@ describe('Student', () => {
 
     const result = student.setDailyLimit(DailyLimitAmount.fromString('150.00'), now);
 
-    expect(result.currentDailyLimit).toBe('100.00');
+    expect(result.currentDailyLimit).toBe('150.00');
     expect(result.nextDailyLimit).toBe('150.00');
-    expect(student.currentDailyLimit).toBe('100.00');
-    expect(student.nextDailyLimit).toBe('150.00');
-    expect(student.dailyLimitEffectiveDate).toEqual(new Date('2026-11-05T00:00:00.000Z'));
-
-    // Refresh before effective date
-    student.refreshDailyLimit(new Date('2026-11-04T23:59:59.999Z'));
-    expect(student.currentDailyLimit).toBe('100.00');
-
-    // Refresh on/after effective date
-    student.refreshDailyLimit(new Date('2026-11-05T00:00:00.000Z'));
     expect(student.currentDailyLimit).toBe('150.00');
+    expect(student.nextDailyLimit).toBe('150.00');
     expect(student.dailyLimitEffectiveDate).toBeNull();
   });
 
@@ -258,9 +249,9 @@ describe('Student', () => {
 
     const result = student.setDailyLimit(DailyLimitAmount.fromString('150.00'), now);
 
-    expect(result.currentDailyLimit).toBe('100.00');
+    expect(result.currentDailyLimit).toBe('150.00');
     expect(result.nextDailyLimit).toBe('150.00');
-    expect(student.dailyLimitEffectiveDate).toEqual(new Date('2026-11-05T00:00:00.000Z'));
+    expect(student.dailyLimitEffectiveDate).toBeNull();
   });
 });
 

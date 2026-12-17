@@ -17,6 +17,8 @@ export interface PaymentResponse {
   walletBalance: string;
   receiptNumber?: string;
   itemSummary?: string;
+  rfidUid?: string;
+  studentName?: string;
   createdAt: string;
 }
 

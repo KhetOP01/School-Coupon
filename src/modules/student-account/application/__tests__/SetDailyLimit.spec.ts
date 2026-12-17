@@ -54,11 +54,11 @@ describe('SetDailyLimit Use Case', () => {
 
     expect(result).toEqual({
       studentId: 401,
-      currentDailyLimit: '100.00',
+      currentDailyLimit: '150.00',
       nextDailyLimit: '150.00',
     });
     expect(student.nextDailyLimit).toBe('150.00');
-    expect(student.currentDailyLimit).toBe('100.00');
+    expect(student.currentDailyLimit).toBe('150.00');
     expect(mockRepository.saveDailyLimit).toHaveBeenCalledWith(student);
   });
 
@@ -125,7 +125,7 @@ describe('SetDailyLimit Use Case', () => {
 
     expect(result).toEqual({
       studentId: 401,
-      currentDailyLimit: '100.00',
+      currentDailyLimit: '150.00',
       nextDailyLimit: '150.00',
     });
     expect(mockRepository.saveDailyLimit).toHaveBeenCalledWith(student);
