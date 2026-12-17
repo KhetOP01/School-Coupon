@@ -88,6 +88,7 @@ export class Student {
     newLimit: DailyLimitAmount,
     _now: Date,
   ): { currentDailyLimit: string; nextDailyLimit: string } {
+    void _now;
     const newLimitStr = newLimit.toString();
 
     this.dailyLimitCurrent = newLimitStr;
