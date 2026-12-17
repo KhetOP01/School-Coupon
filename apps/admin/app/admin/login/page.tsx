@@ -86,26 +86,20 @@ export default async function LoginPage({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
             <div
               style={{
-                width: '44px',
-                height: '44px',
+                width: '74px',
+                height: '54px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
-                filter: 'drop-shadow(0 3px 8px rgba(10, 28, 76, 0.35))',
+                filter: 'drop-shadow(0 4px 10px rgba(10, 28, 76, 0.35))',
               }}
             >
-              <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
-                <path d="M32 7V17" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M32 7H43L40 11L43 15H32V7Z" fill="#ef4444" />
-                <path d="M18 28L32 18L46 28V52H18V28Z" fill="#ffffff" />
-                <path d="M8 34L18 28V52H8V34Z" fill="#dbeafe" />
-                <path d="M56 34L46 28V52H56V34Z" fill="#dbeafe" />
-                <circle cx="32" cy="27" r="3.2" fill="#1e3a8a" />
-                <rect x="28" y="38" width="8" height="14" rx="1.5" fill="#1e3a8a" />
-                <rect x="22" y="33" width="4" height="5" rx="0.8" fill="#3b82f6" />
-                <rect x="38" y="33" width="4" height="5" rx="0.8" fill="#3b82f6" />
-              </svg>
+              <img
+                src="/admin/logo.png"
+                alt="School Coupon"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </div>
             <div>
               <div

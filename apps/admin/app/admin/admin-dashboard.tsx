@@ -177,17 +177,16 @@ export default function AdminDashboard({
           {/* School Logo */}
           <div style={{ textAlign: 'center', marginBottom: '1.65rem', padding: '0 0.25rem' }}>
             <div style={{ display: 'inline-flex', justifyContent: 'center', marginBottom: '0.55rem' }}>
-              <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
-                <path d="M32 6V16" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M32 6H42L39 10L42 14H32V6Z" fill="#f97316" />
-                <path d="M18 28L32 18L46 28V52H18V28Z" fill="#ffffff" />
-                <path d="M8 34L18 28V52H8V34Z" fill="#dbeafe" />
-                <path d="M56 34L46 28V52H56V34Z" fill="#dbeafe" />
-                <circle cx="32" cy="27" r="3" fill="#1e3a8a" />
-                <rect x="28" y="38" width="8" height="14" rx="1" fill="#1e3a8a" />
-                <rect x="22" y="33" width="4" height="5" rx="0.5" fill="#1e3a8a" />
-                <rect x="38" y="33" width="4" height="5" rx="0.5" fill="#1e3a8a" />
-              </svg>
+              <img
+                src="/admin/logo.png"
+                alt="School Coupon"
+                style={{
+                  width: '96px',
+                  height: '70px',
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25))',
+                }}
+              />
             </div>
             <div style={{ fontSize: '0.96rem', fontWeight: 700, lineHeight: 1.35, color: '#ffffff' }}>
               ระบบจัดการ

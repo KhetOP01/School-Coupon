@@ -1,3 +1,4 @@
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -10,6 +11,7 @@ import {
   Modal,
   Platform,
   ScrollView,
+  Vibration,
 } from 'react-native';
 import { merchantApi } from '../api/merchant-api';
 import { offlineStorage } from '../offline/offline-storage';
@@ -111,6 +113,27 @@ export function PosScreen({
     };
   }, []);
 
+  async function playScanBeep() {
+    try {
+      Vibration.vibrate(100);
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+      });
+      const player = createAudioPlayer(require('../../assets/scan-beep.wav'));
+      player.volume = 1.0;
+      player.play();
+      setTimeout(() => {
+        try {
+          player.remove();
+        } catch {
+          // Ignore cleanup errors
+        }
+      }, 1000);
+    } catch {
+      // Ignore audio errors on unsupported devices
+    }
+  }
+
   function showCooldownWarning(msg: string) {
     setCooldownNotice(msg);
     if (cooldownTimerRef.current) {
@@ -142,6 +165,16 @@ export function PosScreen({
       clearTimeout(scanTimerRef.current);
       scanTimerRef.current = null;
     }
+    if (/[ก-๙]/.test(raw)) {
+      latestBufferRef.current = '';
+      setScanBuffer('');
+      showCooldownWarning('กรุณาเปลี่ยนภาษาแป้นพิมพ์เป็นอังกฤษ (EN) ก่อนสแกนบัตร');
+      Alert.alert(
+        'เปลี่ยนภาษาเป็น EN',
+        'กรุณาเปลี่ยนแป้นพิมพ์เป็นอังกฤษ (EN) แล้วสแกนใหม่',
+      );
+      return;
+    }
     const normalized = normalizeThaiScannerInput(raw);
     const cleaned = normalized.replace(/[^0-9A-Za-z_-]/g, '').toUpperCase();
     latestBufferRef.current = '';
@@ -155,6 +188,7 @@ export function PosScreen({
       setCooldownNotice(null);
       setRfidUid(cleaned);
       setSuccessData(null);
+      void playScanBeep();
     }
   }
 
@@ -269,7 +303,18 @@ export function PosScreen({
         setAmount('');
         setRfidUid('');
         onClearItemSummary?.();
-        if (onPaymentSuccess) onPaymentSuccess(res);
+        const matchedCard = TEST_RFID_CARDS.find((c) => c.uid === uid);
+        const cleanStudentName = matchedCard
+          ? matchedCard.label.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]*\)$/, '')
+          : undefined;
+        if (onPaymentSuccess) {
+          onPaymentSuccess({
+            ...res,
+            rfidUid: uid,
+            studentName: cleanStudentName,
+            itemSummary: selectedItemSummary ?? res.itemSummary,
+          });
+        }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'ชำระเงินไม่สำเร็จ';
         Alert.alert('การชำระเงินถูกปฏิเสธ', message);
@@ -346,7 +391,14 @@ export function PosScreen({
               <View style={styles.personHead} />
               <View style={styles.personBody} />
             </View>
-            <Text style={styles.cardNumberTitle}>บัตรเลขที่</Text>
+            <Text style={styles.cardNumberTitle} numberOfLines={1}>
+              {(() => {
+                if (!normalizedUid) return 'บัตรเลขที่';
+                const matched = TEST_RFID_CARDS.find((c) => c.uid === normalizedUid);
+                if (!matched) return 'บัตรเลขที่';
+                return matched.label.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]*\)$/, '');
+              })()}
+            </Text>
             {normalizedUid !== '' && (
               <TouchableOpacity
                 style={styles.clearUidBtn}
@@ -372,7 +424,7 @@ export function PosScreen({
 
       {cooldownNotice ? (
         <View style={styles.cooldownBanner}>
-          <Text style={styles.cooldownBannerText}>⏳ {cooldownNotice}</Text>
+          <Text style={styles.cooldownBannerText}>{cooldownNotice}</Text>
         </View>
       ) : null}
 
@@ -452,9 +504,6 @@ export function PosScreen({
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <View style={styles.chargeBtnInner}>
-            <View style={styles.checkCircle}>
-              <Text style={styles.checkMark}>✓</Text>
-            </View>
             <Text style={styles.chargeButtonText}>ยืนยันการชำระเงิน</Text>
           </View>
         )}

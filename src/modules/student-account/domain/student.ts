@@ -86,21 +86,13 @@ export class Student {
 
   setDailyLimit(
     newLimit: DailyLimitAmount,
-    now: Date,
+    _now: Date,
   ): { currentDailyLimit: string; nextDailyLimit: string } {
     const newLimitStr = newLimit.toString();
 
-    // AC4.5: Idempotent if setting to the same next daily limit value
-    if (this.dailyLimitNext === newLimitStr) {
-      return {
-        currentDailyLimit: this.dailyLimitCurrent,
-        nextDailyLimit: this.dailyLimitNext,
-      };
-    }
-
-    const nextDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+    this.dailyLimitCurrent = newLimitStr;
     this.dailyLimitNext = newLimitStr;
-    this.dailyLimitEffective = nextDay;
+    this.dailyLimitEffective = null;
 
     return {
       currentDailyLimit: this.dailyLimitCurrent,

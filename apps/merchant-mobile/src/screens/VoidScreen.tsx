@@ -206,9 +206,15 @@ export function VoidScreen({ recentPayments = [], onVoidSuccess }: VoidScreenPro
                 activeOpacity={0.75}
               >
                 <View style={styles.paymentItemLeft}>
-                  <Text style={styles.paymentItemTitle} numberOfLines={1} ellipsizeMode="middle">
-                    รายการ #{item.paymentId}
-                    {item.receiptNumber ? ` (ใบเสร็จ: ${item.receiptNumber})` : ''}
+                  <Text style={styles.paymentItemTitle} numberOfLines={1} ellipsizeMode="tail">
+                    {(() => {
+                      const cleanName = item.studentName
+                        ? item.studentName.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]*\)$/, '')
+                        : item.rfidUid
+                          ? `บัตร ${item.rfidUid}`
+                          : `รายการ #${item.paymentId}`;
+                      return item.itemSummary ? `${cleanName} • ${item.itemSummary}` : cleanName;
+                    })()}
                   </Text>
                   <View style={styles.paymentSubRow}>
                     <Text style={styles.paymentItemSub}>

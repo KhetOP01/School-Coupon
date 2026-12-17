@@ -177,10 +177,14 @@ export class MerchantApiClient {
    * UC-05: ซิงก์รายการ Offline ขึ้น Server
    */
   async syncOfflinePayment(record: OfflinePaymentRecord): Promise<PaymentResponse> {
-    // Generate valid UUID if needed
+    // Generate valid RFC 4122 UUID v4 if the queued record used a legacy ID format
     let uuid = record.offlineTrxId;
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) {
-      uuid = '11111111-2222-3333-4444-555555555555';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid)) {
+      uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
     }
 
     const res = await fetch(`${this.baseUrl}/merchant/payments/sync`, {

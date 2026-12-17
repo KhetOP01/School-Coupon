@@ -139,6 +139,7 @@ export default function MerchantWalletManagement({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [openActionMenuId, setOpenActionMenuId] = useState<number | null>(null);
 
   // Withdraw modal
   const [withdrawTarget, setWithdrawTarget] = useState<MerchantWalletItem | null>(null);
@@ -497,45 +498,6 @@ export default function MerchantWalletManagement({
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.88rem', color: '#475569' }}>
             ตรวจสอบยอดเงินเข้า ยอดหักค่าที่สิ้นเดือน และบันทึกการเบิกจ่ายให้ร้านค้าแต่ละร้าน
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.65rem' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.25rem 0.7rem',
-                borderRadius: '999px',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                background: schedule.isWithdrawWindowOpen ? '#dcfce7' : '#fef3c7',
-                color: schedule.isWithdrawWindowOpen ? '#166534' : '#92400e',
-                border: schedule.isWithdrawWindowOpen
-                  ? '1px solid #86efac'
-                  : '1px solid #fde68a',
-              }}
-            >
-              {!settings.enforceWithdrawWindow
-                ? 'เปิดให้เบิกเงินได้ทุกวัน (ไม่จำกัดช่วงวันที่)'
-                : schedule.isWithdrawWindowOpen
-                  ? `เปิดให้เบิกเงิน (วันที่ ${settings.withdrawStartDay}–${settings.withdrawEndDay} ของเดือน)`
-                  : `ปิดรับเบิกเงินชั่วคราว (เปิดวันที่ ${settings.withdrawStartDay}–${settings.withdrawEndDay} ของเดือน)`}
-            </span>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '0.25rem 0.7rem',
-                borderRadius: '999px',
-                fontSize: '0.78rem',
-                fontWeight: 600,
-                background: '#eff6ff',
-                color: '#1d4ed8',
-                border: '1px solid #bfdbfe',
-              }}
-            >
-              ค่าที่มาตรฐาน: {formatMoney(settings.defaultMonthlyRent)} บาท/เดือน (หักสิ้นเดือน)
-            </span>
-          </div>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
@@ -555,51 +517,6 @@ export default function MerchantWalletManagement({
           >
             รีเฟรชยอด
           </button>
-          {isAdmin && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setDefaultRentInput(String(settings.defaultMonthlyRent));
-                  setStartDayInput(String(settings.withdrawStartDay));
-                  setEndDayInput(String(settings.withdrawEndDay));
-                  setEnforceWindowInput(Boolean(settings.enforceWithdrawWindow));
-                  setSettingsOpen(true);
-                }}
-                style={{
-                  padding: '0.55rem 0.95rem',
-                  borderRadius: '9px',
-                  border: '1px solid #93c5fd',
-                  background: '#eff6ff',
-                  color: '#1d4ed8',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                ตั้งค่ากระเป๋า & ค่าที่
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDeductMonthInput(schedule.currentBillingMonth);
-                  setDeductOpen(true);
-                }}
-                style={{
-                  padding: '0.55rem 1rem',
-                  borderRadius: '9px',
-                  border: 'none',
-                  background: '#1d4ed8',
-                  color: '#ffffff',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                หักค่าที่ประจำเดือน
-              </button>
-            </>
-          )}
         </div>
       </div>
 
@@ -836,97 +753,211 @@ export default function MerchantWalletManagement({
                   >
                     ฿{formatMoney(item.availableBalance)}
                   </td>
-                  <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  <td style={{ padding: '0.85rem 1rem', textAlign: 'right', position: 'relative' }}>
+                    {openActionMenuId === item.merchantId && (
+                      <div
+                        onClick={() => setOpenActionMenuId(null)}
+                        style={{ position: 'fixed', inset: 0, zIndex: 30 }}
+                      />
+                    )}
+                    <div style={{ position: 'relative', display: 'inline-block', zIndex: openActionMenuId === item.merchantId ? 40 : 1 }}>
                       <button
                         type="button"
-                        onClick={() => openLedger(item)}
+                        onClick={() =>
+                          setOpenActionMenuId(openActionMenuId === item.merchantId ? null : item.merchantId)
+                        }
                         style={{
-                          padding: '0.38rem 0.68rem',
-                          borderRadius: '7px',
-                          border: '1px solid #cbd5e1',
-                          background: '#ffffff',
-                          color: '#334155',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        ดูรายการ
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!schedule.isWithdrawWindowOpen || item.availableBalance <= 0}
-                        onClick={() => {
-                          setWithdrawTarget(item);
-                          setWithdrawAmount(String(item.availableBalance));
-                          setWithdrawMethod(item.payoutAccountNumber ? 'BANK_TRANSFER' : 'CASH');
-                          setWithdrawNote('');
-                        }}
-                        style={{
-                          padding: '0.38rem 0.72rem',
-                          borderRadius: '7px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.42rem 0.85rem',
+                          borderRadius: '10px',
                           border: 'none',
-                          background:
-                            schedule.isWithdrawWindowOpen && item.availableBalance > 0
-                              ? '#16a34a'
-                              : '#cbd5e1',
+                          background: '#0b5ed7',
                           color: '#ffffff',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          cursor:
-                            schedule.isWithdrawWindowOpen && item.availableBalance > 0
-                              ? 'pointer'
-                              : 'not-allowed',
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 6px rgba(11, 94, 215, 0.25)',
                         }}
                       >
-                        เบิกเงิน
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                        </svg>
+                        <span>จัดการ</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
                       </button>
-                      {isAdmin && (
-                        <>
+
+                      {openActionMenuId === item.merchantId && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            right: 0,
+                            top: 'calc(100% + 6px)',
+                            minWidth: '155px',
+                            background: '#ffffff',
+                            borderRadius: '12px',
+                            border: '1px solid #e2e8f0',
+                            boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)',
+                            padding: '0.4rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.15rem',
+                            zIndex: 50,
+                          }}
+                        >
                           <button
                             type="button"
                             onClick={() => {
-                              setRentTarget(item);
-                              setCustomRentInput(
-                                item.customMonthlyRent !== null ? String(item.customMonthlyRent) : '',
-                              );
+                              setOpenActionMenuId(null);
+                              openLedger(item);
                             }}
                             style={{
-                              padding: '0.38rem 0.68rem',
-                              borderRadius: '7px',
-                              border: '1px solid #bfdbfe',
-                              background: '#eff6ff',
-                              color: '#1d4ed8',
-                              fontSize: '0.78rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.55rem',
+                              width: '100%',
+                              padding: '0.5rem 0.65rem',
+                              borderRadius: '8px',
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#1e293b',
+                              fontSize: '0.84rem',
                               fontWeight: 600,
                               cursor: 'pointer',
+                              textAlign: 'left',
                             }}
                           >
-                            ค่าที่
+                            <span>
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                              </svg>
+                            </span>
+                            <span>ดูรายการ</span>
                           </button>
+
                           <button
                             type="button"
+                            disabled={!schedule.isWithdrawWindowOpen || item.availableBalance <= 0}
                             onClick={() => {
-                              setAccountTarget(item);
-                              setBankNameInput(item.payoutBankName ?? '');
-                              setAccountNumberInput(item.payoutAccountNumber ?? '');
-                              setAccountNameInput(item.payoutAccountName ?? '');
+                              setOpenActionMenuId(null);
+                              setWithdrawTarget(item);
+                              setWithdrawAmount(String(item.availableBalance));
+                              setWithdrawMethod(item.payoutAccountNumber ? 'BANK_TRANSFER' : 'CASH');
+                              setWithdrawNote('');
                             }}
                             style={{
-                              padding: '0.38rem 0.68rem',
-                              borderRadius: '7px',
-                              border: '1px solid #ddd6fe',
-                              background: '#f5f3ff',
-                              color: '#5b21b6',
-                              fontSize: '0.78rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.55rem',
+                              width: '100%',
+                              padding: '0.5rem 0.65rem',
+                              borderRadius: '8px',
+                              border: 'none',
+                              background: 'transparent',
+                              color:
+                                schedule.isWithdrawWindowOpen && item.availableBalance > 0
+                                  ? '#0f172a'
+                                  : '#94a3b8',
+                              fontSize: '0.84rem',
                               fontWeight: 600,
-                              cursor: 'pointer',
+                              cursor:
+                                schedule.isWithdrawWindowOpen && item.availableBalance > 0
+                                  ? 'pointer'
+                                  : 'not-allowed',
+                              textAlign: 'left',
                             }}
                           >
-                            บัญชีรับเงิน
+                            <span>
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="2" y="6" width="20" height="12" rx="2" />
+                                <circle cx="12" cy="12" r="2" />
+                                <path d="M6 12h.01M18 12h.01" />
+                              </svg>
+                            </span>
+                            <span>เบิกเงิน</span>
                           </button>
-                        </>
+
+                          {isAdmin && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionMenuId(null);
+                                  setRentTarget(item);
+                                  setCustomRentInput(
+                                    item.customMonthlyRent !== null ? String(item.customMonthlyRent) : '',
+                                  );
+                                }}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.55rem',
+                                  width: '100%',
+                                  padding: '0.5rem 0.65rem',
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  background: 'transparent',
+                                  color: '#0f172a',
+                                  fontSize: '0.84rem',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <span>
+                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M12 20h9" />
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                  </svg>
+                                </span>
+                                <span>ค่าที่</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionMenuId(null);
+                                  setAccountTarget(item);
+                                  setBankNameInput(item.payoutBankName ?? '');
+                                  setAccountNumberInput(item.payoutAccountNumber ?? '');
+                                  setAccountNameInput(item.payoutAccountName ?? '');
+                                }}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.55rem',
+                                  width: '100%',
+                                  padding: '0.5rem 0.65rem',
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  background: 'transparent',
+                                  color: '#0f172a',
+                                  fontSize: '0.84rem',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <span>
+                                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M3 21h18" />
+                                    <path d="M3 10h18" />
+                                    <path d="M5 6l7-3 7 3" />
+                                    <path d="M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" />
+                                  </svg>
+                                </span>
+                                <span>บัญชีรับเงิน</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   </td>
@@ -1039,7 +1070,7 @@ export default function MerchantWalletManagement({
                   color: '#92400e',
                 }}
               >
-                ร้านนี้ยังไม่ระบุบัญชีรับโอน (ต้องเพิ่มในปุ่ม <strong>บัญชีรับเงิน</strong> ก่อน จึงจะเลือกโอนธนาคารได้)
+                ยังไม่ระบุบัญชีรับโอน (เพิ่มในเมนู <strong>บัญชีรับเงิน</strong> ก่อนโอนได้)
               </div>
             )}
             {withdrawMethod === 'BANK_TRANSFER' && withdrawTarget.payoutAccountNumber && (
@@ -1321,7 +1352,7 @@ export default function MerchantWalletManagement({
                                       {typeLabel}
                                     </td>
                                     <td style={{ padding: '0.6rem 0.7rem', color: '#64748b' }}>
-                                      {tx.note ?? '-'}
+                                      {(tx.note ?? '-').replace(/\s*\(ONLINE\)/gi, '')}
                                     </td>
                                     <td
                                       style={{
@@ -1509,7 +1540,7 @@ export default function MerchantWalletManagement({
                             {typeLabel}
                           </td>
                           <td style={{ padding: '0.6rem 0.7rem', color: '#64748b' }}>
-                            {tx.note ?? '-'}
+                            {(tx.note ?? '-').replace(/\s*\(ONLINE\)/gi, '')}
                           </td>
                           <td
                             style={{
@@ -1875,33 +1906,75 @@ export default function MerchantWalletManagement({
               บัญชีรับโอนเงิน: {accountTarget.name}
             </h3>
             <p style={{ margin: '0 0 0.9rem', fontSize: '0.82rem', color: '#64748b' }}>
-              บันทึกธนาคาร / พร้อมเพย์ และชื่อบัญชีของร้าน เพื่อใช้อ้างอิงตอนโอนเงินเบิกออก
+              บันทึกข้อมูลบัญชีธนาคารของร้านสำหรับโอนเงิน
             </p>
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-              ธนาคาร หรือ พร้อมเพย์
+              เลือกธนาคาร
             </label>
-            <input
-              type="text"
+            <select
               value={bankNameInput}
               onChange={(e) => setBankNameInput(e.target.value)}
-              placeholder="เช่น กสิกรไทย / ไทยพาณิชย์ / พร้อมเพย์"
               style={{
                 width: '100%',
                 padding: '0.55rem 0.75rem',
                 borderRadius: '8px',
                 border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: bankNameInput ? '#0f172a' : '#64748b',
                 marginBottom: '0.75rem',
                 boxSizing: 'border-box',
               }}
-            />
+            >
+              <option value="">-- เลือกธนาคาร --</option>
+              {[
+                'ธนาคารกสิกรไทย (KBANK)',
+                'ธนาคารไทยพาณิชย์ (SCB)',
+                'ธนาคารกรุงเทพ (BBL)',
+                'ธนาคารกรุงไทย (KTB)',
+                'ธนาคารกรุงศรีอยุธยา (BAY)',
+                'ธนาคารทหารไทยธนชาต (ttb)',
+                'ธนาคารออมสิน (GSB)',
+                'ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)',
+                'ธนาคารอาคารสงเคราะห์ (ธอส.)',
+                'ธนาคารยูโอบี (UOB)',
+                'ธนาคารซีไอเอ็มบี ไทย (CIMB)',
+                'ธนาคารเกียรตินาคินภัทร (KKP)',
+                'ธนาคารทิสโก้ (TISCO)',
+                'ธนาคารแลนด์ แอนด์ เฮ้าส์ (LH Bank)',
+              ].map((bank) => (
+                <option key={bank} value={bank}>
+                  {bank}
+                </option>
+              ))}
+              {bankNameInput &&
+                ![
+                  'ธนาคารกสิกรไทย (KBANK)',
+                  'ธนาคารไทยพาณิชย์ (SCB)',
+                  'ธนาคารกรุงเทพ (BBL)',
+                  'ธนาคารกรุงไทย (KTB)',
+                  'ธนาคารกรุงศรีอยุธยา (BAY)',
+                  'ธนาคารทหารไทยธนชาต (ttb)',
+                  'ธนาคารออมสิน (GSB)',
+                  'ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)',
+                  'ธนาคารอาคารสงเคราะห์ (ธอส.)',
+                  'ธนาคารยูโอบี (UOB)',
+                  'ธนาคารซีไอเอ็มบี ไทย (CIMB)',
+                  'ธนาคารเกียรตินาคินภัทร (KKP)',
+                  'ธนาคารทิสโก้ (TISCO)',
+                  'ธนาคารแลนด์ แอนด์ เฮ้าส์ (LH Bank)',
+                ].includes(bankNameInput) && (
+                  <option value={bankNameInput}>{bankNameInput}</option>
+                )}
+            </select>
             <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-              เลขที่บัญชี / เบอร์พร้อมเพย์
+              เลขที่บัญชีธนาคาร
             </label>
             <input
               type="text"
+              inputMode="numeric"
               value={accountNumberInput}
-              onChange={(e) => setAccountNumberInput(e.target.value)}
-              placeholder="เช่น 123-4-56789-0 หรือ 0812345678"
+              onChange={(e) => setAccountNumberInput(e.target.value.replace(/[^0-9-]/g, ''))}
+              placeholder="เช่น 123-4-56789-0"
               style={{
                 width: '100%',
                 padding: '0.55rem 0.75rem',

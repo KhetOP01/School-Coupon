@@ -64,8 +64,8 @@ export function DailyLimitScreen({
       const result = await parentApi.setDailyLimit(student.id, limitNum.toFixed(2));
       Alert.alert(
         'ตั้งค่าวงเงินสำเร็จ',
-        `วงเงินใหม่ ฿${parseFloat(result.nextDailyLimit).toFixed(2)} จะเริ่มมีผลในวันถัดไปเวลา 00:00 น. ตามกฎของระบบ (BR-LIMIT-01)`,
-        [{ text: 'ตกลง', onPress: () => onSuccess(result.nextDailyLimit) }],
+        `ปรับวงเงินใหม่เป็น ฿${parseFloat(result.currentDailyLimit ?? result.nextDailyLimit).toFixed(2)} เรียบร้อยแล้ว มีผลทันที`,
+        [{ text: 'ตกลง', onPress: () => onSuccess(result.currentDailyLimit ?? result.nextDailyLimit) }],
       );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'ไม่สามารถตั้งค่าวงเงินได้';
@@ -186,9 +186,6 @@ export function DailyLimitScreen({
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <View style={styles.saveBtnInner}>
-              <View style={styles.checkCircle}>
-                <Text style={styles.checkMark}>✓</Text>
-              </View>
               <Text style={styles.saveButtonText}>บันทึกวงเงินใหม่</Text>
             </View>
           )}
@@ -209,10 +206,10 @@ export function DailyLimitScreen({
               <View style={styles.noteModalBadge}>
                 <Text style={styles.noteModalBadgeText}>i</Text>
               </View>
-              <Text style={styles.modalTitle}>หมายเหตุ (BR-LIMIT-01)</Text>
+              <Text style={styles.modalTitle}>หมายเหตุ</Text>
             </View>
             <Text style={styles.noteModalBody}>
-              วงเงินใหม่จะเริ่มมีผลในวันถัดไปเวลา 00:00 น. เพื่อป้องกันการปรับวงเงินระหว่างวัน และครอบคลุมทั้งรายการ Online และ Offline
+              วงเงินใหม่จะมีผลทันทีหลังบันทึก และครอบคลุมทั้งรายการ Online และ Offline
             </Text>
             <TouchableOpacity
               style={styles.noteModalCloseBtn}

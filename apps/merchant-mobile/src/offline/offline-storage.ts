@@ -112,8 +112,14 @@ export class OfflineStorageManager {
     const remainingBalance = currentBal - params.amount;
     this.updateCachedBalance(params.rfidUid, remainingBalance);
 
+    const uuidV4 = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+
     const record: OfflinePaymentRecord = {
-      offlineTrxId: `offline-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      offlineTrxId: uuidV4,
       merchantId: params.merchantId,
       rfidUid: params.rfidUid,
       amount: params.amount.toFixed(2),

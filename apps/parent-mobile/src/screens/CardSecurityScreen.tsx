@@ -185,9 +185,6 @@ export function CardSecurityScreen({
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <View style={styles.freezeBtnInner}>
-                <View style={styles.alertCircle}>
-                  <Text style={styles.alertMark}>!</Text>
-                </View>
                 <Text style={styles.freezeButtonText}>แจ้งบัตรหายและอายัดทันที</Text>
               </View>
             )}

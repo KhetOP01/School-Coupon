@@ -276,7 +276,6 @@ export function HomeScreen({
         {/* Amount Preset Section */}
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionHeaderLeft}>
-            <Text style={styles.boltIcon}>⚡</Text>
             <Text style={styles.sectionTitle}>เลือกจำนวนเงินที่ต้องการเติม</Text>
           </View>
           <TouchableOpacity

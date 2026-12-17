@@ -12,6 +12,7 @@ import {
 import { merchantApi } from '../api/merchant-api';
 import {
   MerchantWalletDailyItem,
+  MerchantWalletLedgerItem,
   MerchantWalletOverviewResponse,
   PaymentResponse,
 } from '../types';
@@ -86,6 +87,8 @@ export function SummaryScreen({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [overview, setOverview] = useState<MerchantWalletOverviewResponse | null>(null);
   const [dailyItems, setDailyItems] = useState<MerchantWalletDailyItem[]>([]);
+  const [allLedgerItems, setAllLedgerItems] = useState<MerchantWalletLedgerItem[]>([]);
+  const [selectedDailyItem, setSelectedDailyItem] = useState<MerchantWalletDailyItem | null>(null);
 
   const loadWalletData = useCallback(
     async (isPullRefresh = false) => {
@@ -106,6 +109,7 @@ export function SummaryScreen({
         ]);
         setOverview(walletRes);
         setDailyItems(txRes.dailyItems.slice(0, 20));
+        setAllLedgerItems(txRes.items ?? []);
       } catch (err) {
         setErrorMsg(
           err instanceof Error ? err.message : 'ไม่สามารถโหลดข้อมูลบัญชีกลางได้',
@@ -203,13 +207,6 @@ export function SummaryScreen({
           <WhiteWalletIcon />
           <Text style={styles.heroAmount}>฿{formatMoney(availableBalance)}</Text>
         </View>
-
-        <View style={styles.heroBadge}>
-          <View style={styles.clockCircle}>
-            <Text style={styles.clockHand}>◷</Text>
-          </View>
-          <Text style={styles.heroBadgeText}>{scheduleText}</Text>
-        </View>
       </View>
 
       {/* Calculation Breakdown Card */}
@@ -248,15 +245,6 @@ export function SummaryScreen({
             </View>
 
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>
-                หักค่าเช่าสะสม (฿{formatMoney(overview.wallet.effectiveMonthlyRent)}/เดือน):
-              </Text>
-              <Text style={[styles.detailVal, styles.deductVal]}>
-                -฿{formatMoney(overview.wallet.totalRentDeducted)}
-              </Text>
-            </View>
-
-            <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>ยอดที่เบิก/โอนออกไปแล้ว:</Text>
               <Text style={[styles.detailVal, styles.deductVal]}>
                 -฿{formatMoney(overview.wallet.totalWithdrawn)}
@@ -274,29 +262,6 @@ export function SummaryScreen({
           </View>
           <Text style={styles.totalVal}>฿{formatMoney(availableBalance)}</Text>
         </View>
-
-        {overview ? (
-          <View style={styles.countRow}>
-            <View style={styles.countLabelWrap}>
-              <View style={styles.infoCircle}>
-                <Text style={styles.infoCircleText}>i</Text>
-              </View>
-              <Text style={styles.detailLabel}>
-                ค่าเช่าเดือน {overview.schedule.currentBillingMonth}:
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.detailVal,
-                {
-                  color: overview.wallet.rentDeductedThisMonth ? '#059669' : '#D97706',
-                },
-              ]}
-            >
-              {overview.wallet.rentDeductedThisMonth ? 'หักแล้ว' : 'รอหักสิ้นเดือน'}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
       {/* Payout Account Card */}
@@ -358,51 +323,155 @@ export function SummaryScreen({
                     : 'เบิกเงิน (เงินสด)'
                   : 'หักค่าเช่าล็อค';
               return (
-                <View key={item.id} style={styles.ledgerRow}>
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.ledgerRow}
+                  activeOpacity={isSale ? 0.7 : 1}
+                  disabled={!isSale}
+                  onPress={() => {
+                    if (isSale) setSelectedDailyItem(item);
+                  }}
+                >
                   <View style={styles.ledgerLeft}>
-                    <View
-                      style={[
-                        styles.ledgerBadge,
-                        isSale
-                          ? styles.badgeSale
-                          : isWithdraw
-                            ? styles.badgeWithdraw
-                            : styles.badgeRent,
-                      ]}
-                    >
-                      <Text
+                    {!isSale && (
+                      <View
                         style={[
-                          styles.ledgerBadgeText,
-                          isSale
-                            ? styles.badgeSaleText
-                            : isWithdraw
-                              ? styles.badgeWithdrawText
-                              : styles.badgeRentText,
+                          styles.ledgerBadge,
+                          isWithdraw ? styles.badgeWithdraw : styles.badgeRent,
                         ]}
                       >
-                        {badgeLabel}
-                      </Text>
-                    </View>
+                        <Text
+                          style={[
+                            styles.ledgerBadgeText,
+                            isWithdraw ? styles.badgeWithdrawText : styles.badgeRentText,
+                          ]}
+                        >
+                          {badgeLabel}
+                        </Text>
+                      </View>
+                    )}
                     <Text style={styles.ledgerNote} numberOfLines={1}>
                       {item.note || '-'}
                     </Text>
                     <Text style={styles.ledgerDate}>{formatDateTime(item.createdAt)}</Text>
                   </View>
 
-                  <Text
-                    style={[
-                      styles.ledgerAmount,
-                      isSale ? styles.amountPositive : styles.amountNegative,
-                    ]}
-                  >
-                    {isSale ? '+' : '-'}฿{formatMoney(item.amount)}
-                  </Text>
-                </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text
+                      style={[
+                        styles.ledgerAmount,
+                        isSale ? styles.amountPositive : styles.amountNegative,
+                      ]}
+                    >
+                      {isSale ? '+' : '-'}฿{formatMoney(item.amount)}
+                    </Text>
+                    {isSale ? (
+                      <Text style={{ fontSize: 18, color: '#94A3B8', fontWeight: '600' }}>›</Text>
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
               );
             })}
           </View>
         )}
       </View>
+
+      {/* Daily Sales Detail Modal */}
+      <Modal
+        visible={selectedDailyItem !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedDailyItem(null)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            justifyContent: 'center',
+            padding: 18,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 18,
+              padding: 18,
+              maxHeight: '80%',
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 10,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A' }}>
+                  {selectedDailyItem?.note || 'รายละเอียดยอดขายรายวัน'}
+                </Text>
+                {selectedDailyItem ? (
+                  <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                    รวม +฿{formatMoney(selectedDailyItem.amount)} •{' '}
+                    {formatDateTime(selectedDailyItem.createdAt)}
+                  </Text>
+                ) : null}
+              </View>
+              <TouchableOpacity
+                onPress={() => setSelectedDailyItem(null)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text style={{ fontSize: 18, color: '#64748B', fontWeight: '700' }}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {(() => {
+                if (!selectedDailyItem) return null;
+                const targetDay = new Date(selectedDailyItem.createdAt).toDateString();
+                const daySales = allLedgerItems.filter(
+                  (tx) =>
+                    tx.entryType === 'SALE' &&
+                    new Date(tx.createdAt).toDateString() === targetDay,
+                );
+                if (daySales.length === 0) {
+                  return (
+                    <Text style={{ color: '#64748B', textAlign: 'center', paddingVertical: 20 }}>
+                      ไม่พบรายการย่อยของวันนี้
+                    </Text>
+                  );
+                }
+                return daySales.map((tx) => (
+                  <View
+                    key={tx.id}
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingVertical: 10,
+                      borderBottomWidth: 1,
+                      borderBottomColor: '#F1F5F9',
+                    }}
+                  >
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>
+                        {(tx.note || 'รายการขาย').replace(/\s*\(ONLINE\)/gi, '')}
+                      </Text>
+                      <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        {formatDateTime(tx.createdAt)}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#16A34A' }}>
+                      +฿{formatMoney(tx.amount)}
+                    </Text>
+                  </View>
+                ));
+              })()}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* Merchant Profile Card */}
       <View style={styles.merchantCard}>

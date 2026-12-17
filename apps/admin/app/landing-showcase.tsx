@@ -58,43 +58,6 @@ const ROLE_DATA: RoleShowcaseData[] = [
 export default function LandingShowcase() {
   return (
     <section id="roles" className="landing-roles-section">
-      {/* Soft Pastel Clouds */}
-      <svg className="landing-roles-cloud-l" width="140" height="72" viewBox="0 0 140 72" fill="none" aria-hidden="true">
-        <path
-          d="M24 62h92c11 0 20-8.5 20-19s-8.5-18.8-19.2-19C112 10.5 99 2 84 2 69.8 2 57.6 10 52 21.8 48.2 19.6 43.8 18.4 39 18.4 24.6 18.4 13 30 13 44.2c0 2.5.4 4.9 1 7.1C6 53.3 0 58.6 0 62h24z"
-          fill="#FFFFFF"
-          fillOpacity="0.82"
-        />
-      </svg>
-      <svg className="landing-roles-cloud-r" width="160" height="80" viewBox="0 0 160 80" fill="none" aria-hidden="true">
-        <path
-          d="M26 70h108c13 0 24-9.5 24-21.5S148 27 135 27c-5.5-15.5-20.5-26-38-26-17 0-31.5 10-38 24.5-4.5-2.5-9.5-3.8-15-3.8-16.5 0-30 13.5-30 30 0 2.8.4 5.5 1.2 8C6 61.5 0 66.5 0 70h26z"
-          fill="#FFFFFF"
-          fillOpacity="0.86"
-        />
-      </svg>
-
-      {/* Pastel School Illustration on Bottom-Right */}
-      <svg
-        className="landing-roles-school-art"
-        width="175"
-        height="150"
-        viewBox="0 0 175 150"
-        fill="none"
-        aria-hidden="true"
-      >
-        <rect x="26" y="76" width="124" height="62" rx="4" fill="#DCEBFF" />
-        <rect x="64" y="48" width="48" height="90" rx="3" fill="#FFFFFF" />
-        <path d="M56 50L88 26L120 50H56Z" fill="#60A5FA" />
-        <path d="M18 78L44 60L64 78H18Z" fill="#93C5FD" />
-        <path d="M112 78L132 60L158 78H112Z" fill="#93C5FD" />
-        <circle cx="88" cy="64" r="10" fill="#EFF6FF" stroke="#F87171" strokeWidth="2.5" />
-        <path d="M88 64V58M88 64H92" stroke="#1E3A8A" strokeWidth="1.8" strokeLinecap="round" />
-        <rect x="78" y="108" width="20" height="30" rx="3" fill="#3B82F6" />
-        <rect x="36" y="88" width="16" height="22" rx="2" fill="#93C5FD" />
-        <rect x="124" y="88" width="16" height="22" rx="2" fill="#93C5FD" />
-      </svg>
-
       <div className="landing-container" style={{ position: 'relative', zIndex: 3 }}>
         <div className="landing-section-head landing-roles-head">
           <h2 className="landing-h2 landing-roles-h2">
