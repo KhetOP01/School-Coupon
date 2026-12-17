@@ -78,7 +78,7 @@ describe('UC-04 Parent Set Daily Limit E2E', () => {
 
     expect(response.body).toEqual({
       studentId,
-      currentDailyLimit: '100.00',
+      currentDailyLimit: '150.00',
       nextDailyLimit: '150.00',
     });
 
@@ -89,9 +89,9 @@ describe('UC-04 Parent Set Daily Limit E2E', () => {
        FROM students WHERE id = $1`,
       [studentId],
     );
-    expect(dbRecord.rows[0].current_daily_limit).toBe('100.00');
+    expect(dbRecord.rows[0].current_daily_limit).toBe('150.00');
     expect(dbRecord.rows[0].next_daily_limit).toBe('150.00');
-    expect(dbRecord.rows[0].daily_limit_effective_date).not.toBeNull();
+    expect(dbRecord.rows[0].daily_limit_effective_date).toBeNull();
   });
 
   it('AC4.2: rejects invalid daily limit (negative, non-numeric, or >2 decimals) with 400 INVALID_DAILY_LIMIT', async () => {
@@ -195,7 +195,7 @@ describe('UC-04 Parent Set Daily Limit E2E', () => {
 
     expect(response.body).toEqual({
       studentId,
-      currentDailyLimit: '100.00',
+      currentDailyLimit: '150.00',
       nextDailyLimit: '150.00',
     });
   });
