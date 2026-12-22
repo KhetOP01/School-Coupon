@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -104,18 +103,7 @@ export function DailyLimitScreen({
       >
         {/* Hero Active Limit Card */}
         <View style={styles.heroCard}>
-          <Image
-            source={require('../../assets/mascot-student-thumbsup.png')}
-            style={{
-              position: 'absolute',
-              right: 6,
-              bottom: -2,
-              width: 96,
-              height: 96,
-            }}
-            resizeMode="contain"
-          />
-          <View style={[styles.heroTopRow, { paddingRight: 78 }]}>
+          <View style={styles.heroTopRow}>
             <TargetShieldBadge />
             <View style={styles.heroTextCol}>
               <Text style={styles.heroLabel}>วงเงินใช้จ่ายวันนี้ (Active Today)</Text>
