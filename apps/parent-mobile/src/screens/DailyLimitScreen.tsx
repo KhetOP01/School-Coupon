@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -103,11 +104,22 @@ export function DailyLimitScreen({
       >
         {/* Hero Active Limit Card */}
         <View style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
+          <Image
+            source={require('../../assets/mascot-student-thumbsup.png')}
+            style={{
+              position: 'absolute',
+              right: 6,
+              bottom: -2,
+              width: 96,
+              height: 96,
+            }}
+            resizeMode="contain"
+          />
+          <View style={[styles.heroTopRow, { paddingRight: 78 }]}>
             <TargetShieldBadge />
             <View style={styles.heroTextCol}>
               <Text style={styles.heroLabel}>วงเงินใช้จ่ายวันนี้ (Active Today)</Text>
-              <Text style={styles.heroAmount}>
+              <Text style={styles.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
                 ฿{parseFloat(student.currentDailyLimit).toFixed(2)}
                 <Text style={styles.heroUnit}> / วัน</Text>
               </Text>

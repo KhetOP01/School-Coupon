@@ -136,7 +136,7 @@ export function TopUpScreen({
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <Text style={styles.backButtonText}>‹ ย้อนกลับ</Text>
+            <Text style={styles.backButtonText}>‹</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>เติมเงินเข้าบัตร (Parent Top-Up)</Text>
         </View>

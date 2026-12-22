@@ -19,7 +19,7 @@ interface HeaderRightActionsProps {
 
 /**
  * Shared top-right action bar across every Parent Mobile screen:
- * "เปลี่ยนเด็ก" student-switcher pill + modal paired directly beside the logout icon button.
+ * "เปลี่ยนคน" student-switcher pill + modal paired directly beside the logout icon button.
  */
 export function HeaderRightActions({
   student,
@@ -43,7 +43,7 @@ export function HeaderRightActions({
             onPress={() => setModalVisible(true)}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="เปลี่ยนเด็ก"
+            accessibilityLabel="เปลี่ยนคน"
           >
             <Text
               style={[
@@ -63,7 +63,7 @@ export function HeaderRightActions({
                   : styles.switchTextOnLight,
               ]}
             >
-              เปลี่ยนเด็ก
+              เปลี่ยนคน
             </Text>
           </TouchableOpacity>
         )}

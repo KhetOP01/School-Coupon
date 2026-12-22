@@ -242,23 +242,23 @@ export function HomeScreen({
 
         {/* Hero Coupon Balance Card */}
         <View style={[styles.balanceCard, isNegative && styles.negativeBalanceCard]}>
-          <View style={styles.cartDecor}>
-            <View style={styles.cartRaysRow}>
-              <View style={styles.cartRay} />
-              <View style={styles.cartRay} />
-            </View>
-            <View style={styles.cartBasket} />
-            <View style={styles.cartWheelsRow}>
-              <View style={styles.cartWheel} />
-              <View style={styles.cartWheel} />
-            </View>
-          </View>
+          <Image
+            source={require('../../assets/mascot-student.png')}
+            style={{
+              position: 'absolute',
+              right: 8,
+              bottom: 2,
+              width: 96,
+              height: 96,
+            }}
+            resizeMode="contain"
+          />
 
-          <View style={styles.balanceTopRow}>
+          <View style={[styles.balanceTopRow, { paddingRight: 88 }]}>
             <CouponWalletBadge />
             <View style={styles.balanceTextCol}>
               <Text style={styles.balanceLabel}>ยอดคงเหลือในคูปอง</Text>
-              <Text style={styles.balanceAmount}>
+              <Text style={styles.balanceAmount} numberOfLines={1} adjustsFontSizeToFit>
                 ฿{balanceNum.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
               </Text>
             </View>

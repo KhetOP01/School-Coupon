@@ -8,6 +8,7 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Platform,
   ScrollView,
@@ -23,6 +24,9 @@ interface PosScreenProps {
   pauseScanner?: boolean;
   selectedItemSummary?: string | null;
   initialAmount?: number | null;
+  topInset?: number;
+  bottomInset?: number;
+  onSuccessPageChange?: (isOpen: boolean) => void;
   onClearItemSummary?: () => void;
   onPaymentSuccess?: (res: PaymentResponse) => void;
 }
@@ -56,6 +60,9 @@ export function PosScreen({
   pauseScanner = false,
   selectedItemSummary = null,
   initialAmount = null,
+  topInset = 0,
+  bottomInset = 0,
+  onSuccessPageChange,
   onClearItemSummary,
   onPaymentSuccess,
 }: PosScreenProps) {
@@ -78,7 +85,17 @@ export function PosScreen({
     amount: string;
     walletBalance: string;
     mode: 'ONLINE' | 'OFFLINE';
+    itemSummary?: string;
+    studentName?: string;
+    rfidUid?: string;
+    receiptNumber?: string;
+    paidAt: string;
   } | null>(null);
+
+  useEffect(() => {
+    onSuccessPageChange?.(successData !== null);
+    return () => onSuccessPageChange?.(false);
+  }, [successData, onSuccessPageChange]);
 
   const scannerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -272,12 +289,20 @@ export function PosScreen({
         });
 
         const formattedBal = remainingBalance.toFixed(2);
+        const matchedCard = TEST_RFID_CARDS.find((c) => c.uid === uid);
+        const cleanStudentName = matchedCard
+          ? matchedCard.label.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]*\)$/, '')
+          : undefined;
         lastChargedRef.current = { uid, at: Date.now() };
         setKnownBalances((prev) => ({ ...prev, [uid]: formattedBal }));
         setSuccessData({
           amount: record.amount,
           walletBalance: formattedBal,
           mode: 'OFFLINE',
+          itemSummary: selectedItemSummary ?? undefined,
+          studentName: cleanStudentName,
+          rfidUid: uid,
+          paidAt: record.createdAt,
         });
         setAmount('');
         setRfidUid('');
@@ -303,18 +328,23 @@ export function PosScreen({
         }
         lastChargedRef.current = { uid, at: Date.now() };
         setKnownBalances((prev) => ({ ...prev, [uid]: res.walletBalance }));
-        setSuccessData({
-          amount: res.amount,
-          walletBalance: res.walletBalance,
-          mode: 'ONLINE',
-        });
-        setAmount('');
-        setRfidUid('');
-        onClearItemSummary?.();
         const matchedCard = TEST_RFID_CARDS.find((c) => c.uid === uid);
         const cleanStudentName = matchedCard
           ? matchedCard.label.replace(/^\d+\.\s*/, '').replace(/\s*\([^)]*\)$/, '')
           : undefined;
+        setSuccessData({
+          amount: res.amount,
+          walletBalance: res.walletBalance,
+          mode: 'ONLINE',
+          itemSummary: selectedItemSummary ?? res.itemSummary,
+          studentName: cleanStudentName,
+          rfidUid: uid,
+          receiptNumber: res.receiptNumber,
+          paidAt: res.createdAt,
+        });
+        setAmount('');
+        setRfidUid('');
+        onClearItemSummary?.();
         if (onPaymentSuccess) {
           onPaymentSuccess({
             ...res,
@@ -343,6 +373,215 @@ export function PosScreen({
     } else {
       showCooldownWarning('กรุณาระบุจำนวนเงินก่อนเลือกบัตร');
     }
+  }
+
+  if (successData !== null) {
+    const paidDate = new Date(successData.paidAt);
+    const timeText = isNaN(paidDate.getTime())
+      ? '-'
+      : paidDate.toLocaleTimeString('th-TH', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
+
+    return (
+      <View style={{ flex: 1, backgroundColor: '#EEF4FF' }}>
+        {/* Full-Page Top Bar */}
+        <View
+          style={{
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 16,
+            paddingTop: topInset + 14,
+            paddingBottom: 14,
+            borderBottomWidth: 1,
+            borderBottomColor: '#E2E8F0',
+          }}
+        >
+          <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A' }}>
+            สรุปรายการชำระเงิน
+          </Text>
+        </View>
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 14 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Success Hero Card */}
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              paddingTop: 18,
+              paddingBottom: 22,
+              paddingHorizontal: 20,
+              alignItems: 'center',
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+            }}
+          >
+            <Image
+              source={require('../../assets/vendor-thank-you.png')}
+              style={{ width: 170, height: 170, marginBottom: 6 }}
+              resizeMode="contain"
+            />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: '#DCFCE7',
+                paddingHorizontal: 12,
+                paddingVertical: 4,
+                borderRadius: 999,
+                marginBottom: 8,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '800', color: '#15803D' }}>
+                ✓ ชำระเงินสำเร็จ • ขอบคุณครับ/ค่ะ
+              </Text>
+            </View>
+            <Text style={[styles.successAmount, { marginBottom: 4 }]}>
+              ฿{parseFloat(successData.amount).toFixed(2)}
+            </Text>
+            <Text style={[styles.successModeNote, { marginBottom: 0 }]}>
+              {successData.mode === 'OFFLINE'
+                ? 'บันทึกรายการแบบออฟไลน์รอซิงก์แล้ว'
+                : 'ตัดเงินจากระบบเรียบร้อยแล้ว'}
+            </Text>
+          </View>
+
+          {/* Details Card */}
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              padding: 18,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              gap: 14,
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
+              รายละเอียดการสั่งซื้อ
+            </Text>
+
+            <View
+              style={{
+                backgroundColor: '#F8FAFC',
+                borderRadius: 12,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginBottom: 4 }}>
+                รายการที่ซื้อ
+              </Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A', lineHeight: 22 }}>
+                {successData.itemSummary?.trim() ? successData.itemSummary : 'ไม่ระบุรายการอาหาร'}
+              </Text>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingVertical: 4,
+                borderBottomWidth: 1,
+                borderBottomColor: '#F1F5F9',
+              }}
+            >
+              <Text style={{ fontSize: 14, color: '#64748B', fontWeight: '600' }}>ผู้ชำระ / บัตร</Text>
+              <Text
+                style={{ fontSize: 14, color: '#0F172A', fontWeight: '700', maxWidth: '62%' }}
+                numberOfLines={1}
+              >
+                {successData.studentName ?? successData.rfidUid ?? '-'}
+              </Text>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingVertical: 4,
+                borderBottomWidth: 1,
+                borderBottomColor: '#F1F5F9',
+              }}
+            >
+              <Text style={{ fontSize: 14, color: '#64748B', fontWeight: '600' }}>เวลาที่ชำระ</Text>
+              <Text style={{ fontSize: 14, color: '#0F172A', fontWeight: '700' }}>{timeText}</Text>
+            </View>
+
+            {successData.receiptNumber ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  paddingVertical: 4,
+                  borderBottomWidth: 1,
+                  borderBottomColor: '#F1F5F9',
+                }}
+              >
+                <Text style={{ fontSize: 14, color: '#64748B', fontWeight: '600' }}>เลขที่ใบเสร็จ</Text>
+                <Text style={{ fontSize: 13, color: '#334155', fontWeight: '700' }}>
+                  {successData.receiptNumber}
+                </Text>
+              </View>
+            ) : null}
+
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                backgroundColor: '#EFF6FF',
+                borderRadius: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 14,
+                borderWidth: 1,
+                borderColor: '#BFDBFE',
+                marginTop: 2,
+              }}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#1E3A8A' }}>
+                ยอดเงินคงเหลือในบัตร
+              </Text>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: '#1D4ED8' }}>
+                ฿{parseFloat(successData.walletBalance).toFixed(2)}
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+
+        {/* Bottom Sticky Done Button */}
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: Math.max(16, bottomInset + 8),
+            backgroundColor: '#FFFFFF',
+            borderTopWidth: 1,
+            borderTopColor: '#E2E8F0',
+          }}
+        >
+          <TouchableOpacity
+            style={styles.successOkBtn}
+            onPress={() => setSuccessData(null)}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.successOkText}>เสร็จสิ้น</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
   }
 
   return (
@@ -613,41 +852,6 @@ export function PosScreen({
         </View>
       </Modal>
 
-      {/* Payment Success Receipt Modal */}
-      <Modal
-        visible={successData !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSuccessData(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.successModalCard}>
-            <View style={styles.successIconCircle}>
-              <Text style={styles.successIconText}>✓</Text>
-            </View>
-            <Text style={styles.successTitle}>ชำระเงินสำเร็จ</Text>
-            <Text style={styles.successAmount}>
-              ฿{successData ? parseFloat(successData.amount).toFixed(2) : '0.00'}
-            </Text>
-            <Text style={styles.successBalance}>
-              ยอดคงเหลือในบัตร: ฿
-              {successData ? parseFloat(successData.walletBalance).toFixed(2) : '0.00'}
-            </Text>
-            <Text style={styles.successModeNote}>
-              {successData?.mode === 'OFFLINE'
-                ? 'บันทึกรายการแบบออฟไลน์รอซิงก์แล้ว'
-                : 'ตัดเงินจากระบบเรียบร้อยแล้ว'}
-            </Text>
-
-            <TouchableOpacity
-              style={styles.successOkBtn}
-              onPress={() => setSuccessData(null)}
-            >
-              <Text style={styles.successOkText}>ทำรายการต่อ</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </ScrollView>
   );
 }

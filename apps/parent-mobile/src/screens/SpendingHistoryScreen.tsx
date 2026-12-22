@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -305,26 +306,39 @@ export function SpendingHistoryScreen({
         <View style={styles.heroCard}>
           <View style={styles.heroDecorTop} />
           <View style={styles.heroDecorBottom} />
+          <Image
+            source={require('../../assets/mascot-student-cheer.png')}
+            style={{
+              position: 'absolute',
+              right: -2,
+              bottom: -4,
+              width: 142,
+              height: 142,
+            }}
+            resizeMode="contain"
+          />
 
           <Text style={styles.heroLabel}>{periodTitleText}</Text>
-          <Text style={styles.heroAmount}>฿{totalSpentNum.toFixed(2)}</Text>
+          <Text style={[styles.heroAmount, { paddingRight: 92 }]} numberOfLines={1} adjustsFontSizeToFit>
+            ฿{totalSpentNum.toFixed(2)}
+          </Text>
 
-          <View style={styles.heroStatsRow}>
+          <View style={[styles.heroStatsRow, { paddingRight: 84 }]}>
             <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>
+              <Text style={styles.heroBadgeText} numberOfLines={1} adjustsFontSizeToFit>
                 ชำระสำเร็จ {history?.summary.completedCount ?? 0} รายการ
               </Text>
             </View>
             {(history?.summary.voidedCount ?? 0) > 0 && (
               <View style={styles.heroBadgeMuted}>
-                <Text style={styles.heroBadgeText}>
+                <Text style={styles.heroBadgeText} numberOfLines={1} adjustsFontSizeToFit>
                   ยกเลิก {history?.summary.voidedCount} รายการ
                 </Text>
               </View>
             )}
             {period === 'day' && (
               <View style={styles.heroBadge}>
-                <Text style={styles.heroBadgeText}>
+                <Text style={styles.heroBadgeText} numberOfLines={1} adjustsFontSizeToFit>
                   วงเงิน/วัน ฿{parseFloat(student.currentDailyLimit).toFixed(0)}
                 </Text>
               </View>
@@ -673,25 +687,28 @@ const styles = StyleSheet.create({
   },
   heroStatsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    flexWrap: 'nowrap',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 12,
   },
   heroBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
     borderRadius: 999,
-    paddingHorizontal: 11,
+    paddingHorizontal: 9,
     paddingVertical: 5,
+    flexShrink: 1,
   },
   heroBadgeMuted: {
     backgroundColor: 'rgba(15, 23, 42, 0.2)',
     borderRadius: 999,
-    paddingHorizontal: 11,
+    paddingHorizontal: 9,
     paddingVertical: 5,
+    flexShrink: 1,
   },
   heroBadgeText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   sectionCard: {

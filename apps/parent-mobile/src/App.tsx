@@ -12,6 +12,7 @@ import { SpendingHistoryScreen } from './screens/SpendingHistoryScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { parentApi } from './api/parent-api';
 import { CircularRevealSplash } from './components/CircularRevealSplash';
+import { PinUnlockScreen } from './components/PinUnlockScreen';
 import {
   clearRememberedParentAuth,
   clearRememberedParentSessionOnly,
@@ -155,6 +156,10 @@ function ParentApp() {
 
   const [parent, setParent] = useState<ParentUser | null>(null);
   const [hydratingSession, setHydratingSession] = useState<boolean>(true);
+  const [quickLoginPhone, setQuickLoginPhone] = useState<string | null>(null);
+  const [quickLoginName, setQuickLoginName] = useState<string | null>(null);
+  const [pinUnlockLoading, setPinUnlockLoading] = useState<boolean>(false);
+  const [pinUnlockError, setPinUnlockError] = useState<string | null>(null);
   const [currentScreen, setCurrentScreen] = useState<ScreenType>('home');
   const [students, setStudents] = useState<StudentProfile[]>(INITIAL_STUDENTS);
   const [selectedStudentId, setSelectedStudentId] = useState<number>(1);
@@ -167,60 +172,11 @@ function ParentApp() {
     async function restoreSession() {
       try {
         const saved = await loadRememberedParentAuth();
-        if (!saved?.rememberMe || !saved.session?.token) {
-          return;
-        }
-
-        const cachedSession = saved.session;
-        parentApi.setSession(cachedSession.token, cachedSession.parent.id);
-
-        try {
-          const fresh = await parentApi.getMe();
-          if (cancelled) return;
-          const nextStudents =
-            fresh.students.length > 0 ? fresh.students : INITIAL_STUDENTS;
-          const preferredId =
-            saved.selectedStudentId &&
-            nextStudents.some((s) => s.id === saved.selectedStudentId)
-              ? saved.selectedStudentId
-              : nextStudents[0].id;
-          const updatedSession: ParentLoginResponse = {
-            token: cachedSession.token,
-            parent: fresh.parent,
-            students: fresh.students,
-          };
-          setParent(fresh.parent);
-          setStudents(nextStudents);
-          setSelectedStudentId(preferredId);
-          await saveRememberedParentAuth({
-            rememberMe: true,
-            phone: fresh.parent.phone,
-            session: updatedSession,
-            selectedStudentId: preferredId,
-          });
-        } catch (err) {
-          if (cancelled) return;
-          const status =
-            err && typeof err === 'object' && 'status' in err
-              ? Number((err as { status?: number }).status)
-              : undefined;
-          if (status === 401 || status === 403) {
-            parentApi.logout();
-            await clearRememberedParentSessionOnly();
-          } else {
-            const nextStudents =
-              cachedSession.students.length > 0
-                ? cachedSession.students
-                : INITIAL_STUDENTS;
-            const preferredId =
-              saved.selectedStudentId &&
-              nextStudents.some((s) => s.id === saved.selectedStudentId)
-                ? saved.selectedStudentId
-                : nextStudents[0].id;
-            setParent(cachedSession.parent);
-            setStudents(nextStudents);
-            setSelectedStudentId(preferredId);
-          }
+        if (cancelled) return;
+        const savedPhone = saved?.phone || saved?.session?.parent.phone || '';
+        if (savedPhone) {
+          setQuickLoginPhone(savedPhone);
+          setQuickLoginName(saved?.session?.parent.fullName ?? null);
         }
       } finally {
         if (!cancelled) {
@@ -234,6 +190,28 @@ function ParentApp() {
       cancelled = true;
     };
   }, []);
+
+  async function handleQuickPinSubmit(pin: string) {
+    if (!quickLoginPhone) return;
+    setPinUnlockError(null);
+    setPinUnlockLoading(true);
+    try {
+      const response = await parentApi.login(quickLoginPhone, pin);
+      setPinUnlockError(null);
+      handleLoginSuccess(response, true);
+    } catch (err) {
+      setPinUnlockError(err instanceof Error ? err.message : 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่');
+    } finally {
+      setPinUnlockLoading(false);
+    }
+  }
+
+  function handleSwitchAccount() {
+    void clearRememberedParentAuth();
+    setQuickLoginPhone(null);
+    setQuickLoginName(null);
+    setPinUnlockError(null);
+  }
 
   // Poll student wallet balance & status every 3s for real-time updates
   useEffect(() => {
@@ -269,23 +247,21 @@ function ParentApp() {
     });
   }
 
-  function handleLoginSuccess(session: ParentLoginResponse, rememberMe = false) {
+  function handleLoginSuccess(session: ParentLoginResponse, _rememberMe = true) {
     setParent(session.parent);
+    setQuickLoginPhone(session.parent.phone);
+    setQuickLoginName(session.parent.fullName);
     const nextStudents = session.students.length > 0 ? session.students : INITIAL_STUDENTS;
     setStudents(nextStudents);
     const firstId = nextStudents[0].id;
     setSelectedStudentId(firstId);
     setCurrentScreen('home');
-    if (rememberMe) {
-      void saveRememberedParentAuth({
-        rememberMe: true,
-        phone: session.parent.phone,
-        session,
-        selectedStudentId: firstId,
-      });
-    } else {
-      void clearRememberedParentAuth();
-    }
+    void saveRememberedParentAuth({
+      rememberMe: true,
+      phone: session.parent.phone,
+      session,
+      selectedStudentId: firstId,
+    });
   }
 
   function handleLogout() {
@@ -294,6 +270,7 @@ function ParentApp() {
     setParent(null);
     setStudents(INITIAL_STUDENTS);
     setSelectedStudentId(1);
+    setPinUnlockError(null);
     setCurrentScreen('home');
   }
 
@@ -315,6 +292,22 @@ function ParentApp() {
       {hydratingSession ? (
         <View style={[styles.root, { backgroundColor: '#EEF4FF' }]}>
           <StatusBar barStyle="light-content" />
+        </View>
+      ) : !parent && quickLoginPhone ? (
+        <View style={[styles.root, { backgroundColor: '#FFFFFF' }]}>
+          <StatusBar barStyle="dark-content" />
+          <PinUnlockScreen
+            accountLabel={
+              quickLoginName ? `${quickLoginName} (${quickLoginPhone})` : quickLoginPhone
+            }
+            subtitle="กรุณาใส่รหัสผ่าน PIN"
+            loading={pinUnlockLoading}
+            error={pinUnlockError}
+            topInset={topInset}
+            bottomInset={bottomInset}
+            onSubmitPin={(pin) => void handleQuickPinSubmit(pin)}
+            onSwitchAccount={handleSwitchAccount}
+          />
         </View>
       ) : !parent ? (
         <View style={[styles.root, { backgroundColor: '#EEF4FF' }]}>
