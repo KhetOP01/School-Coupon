@@ -143,19 +143,14 @@ export function HomeScreen({
 
       if (result.status === 'succeeded' && result.walletBalance) {
         onBalanceUpdated(result.walletBalance);
-        Alert.alert(
-          'เติมเงินสำเร็จ',
-          `ยอดเงิน ฿${amountVal.toFixed(2)} เข้าสู่กระเป๋าเงินนักเรียนเรียบร้อยแล้ว`,
-        );
-      } else {
-        setPendingTopUp({
-          topUpId: result.topUpId,
-          amount: result.amount,
-          gatewayReference: result.gatewayReference ?? null,
-          qrImageUrl: result.qrImageUrl ?? null,
-        });
-        setQrGenerated(true);
       }
+      setPendingTopUp({
+        topUpId: result.topUpId,
+        amount: result.amount ?? amountVal.toFixed(2),
+        gatewayReference: result.gatewayReference ?? null,
+        qrImageUrl: result.qrImageUrl ?? null,
+      });
+      setQrGenerated(true);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'ไม่สามารถดำเนินการได้';
       Alert.alert('การเติมเงินไม่สำเร็จ', message);
@@ -242,19 +237,7 @@ export function HomeScreen({
 
         {/* Hero Coupon Balance Card */}
         <View style={[styles.balanceCard, isNegative && styles.negativeBalanceCard]}>
-          <Image
-            source={require('../../assets/mascot-student.png')}
-            style={{
-              position: 'absolute',
-              right: 8,
-              bottom: 2,
-              width: 96,
-              height: 96,
-            }}
-            resizeMode="contain"
-          />
-
-          <View style={[styles.balanceTopRow, { paddingRight: 88 }]}>
+          <View style={styles.balanceTopRow}>
             <CouponWalletBadge />
             <View style={styles.balanceTextCol}>
               <Text style={styles.balanceLabel}>ยอดคงเหลือในคูปอง</Text>
@@ -468,18 +451,6 @@ export function HomeScreen({
             <Text style={styles.qrAmountLabel}>
               ฿{parseFloat(pendingTopUp?.amount ?? selectedAmount).toFixed(2)}
             </Text>
-
-            <TouchableOpacity
-              style={styles.paySimBtn}
-              onPress={handleSimulatePay}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.paySimBtnText}>จำลองการชำระเงินสำเร็จ (Sandbox Webhook)</Text>
-              )}
-            </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.qrCancelBtn}

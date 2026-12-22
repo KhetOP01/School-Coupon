@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -306,24 +305,13 @@ export function SpendingHistoryScreen({
         <View style={styles.heroCard}>
           <View style={styles.heroDecorTop} />
           <View style={styles.heroDecorBottom} />
-          <Image
-            source={require('../../assets/mascot-student-cheer.png')}
-            style={{
-              position: 'absolute',
-              right: -2,
-              bottom: -4,
-              width: 142,
-              height: 142,
-            }}
-            resizeMode="contain"
-          />
 
           <Text style={styles.heroLabel}>{periodTitleText}</Text>
-          <Text style={[styles.heroAmount, { paddingRight: 92 }]} numberOfLines={1} adjustsFontSizeToFit>
+          <Text style={styles.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
             ฿{totalSpentNum.toFixed(2)}
           </Text>
 
-          <View style={[styles.heroStatsRow, { paddingRight: 84 }]}>
+          <View style={styles.heroStatsRow}>
             <View style={styles.heroBadge}>
               <Text style={styles.heroBadgeText} numberOfLines={1} adjustsFontSizeToFit>
                 ชำระสำเร็จ {history?.summary.completedCount ?? 0} รายการ
