@@ -1,5 +1,6 @@
 import {
   MerchantLoginResponse,
+  MerchantMenuItem,
   MerchantWalletOverviewResponse,
   MerchantWalletTransactionsResponse,
   OfflineCardCacheResponse,
@@ -258,6 +259,43 @@ export class MerchantApiClient {
     }
 
     return (await res.json()) as MerchantWalletTransactionsResponse;
+  }
+
+  /**
+   * ดึงรายการเมนูของร้านค้าจากเซิร์ฟเวอร์ (ซิงก์ข้ามเครื่อง)
+   */
+  async getMenus(): Promise<MerchantMenuItem[]> {
+    const res = await fetch(`${this.baseUrl}/merchant/menus`, {
+      method: 'GET',
+      headers: this.headers,
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `โหลดรายการเมนูไม่สำเร็จ (${res.status})`);
+    }
+
+    const data = (await res.json()) as { menus?: MerchantMenuItem[] };
+    return Array.isArray(data.menus) ? data.menus : [];
+  }
+
+  /**
+   * บันทึกรายการเมนูของร้านค้าขึ้นเซิร์ฟเวอร์ (ซิงก์ข้ามเครื่อง)
+   */
+  async saveMenus(menus: MerchantMenuItem[]): Promise<MerchantMenuItem[]> {
+    const res = await fetch(`${this.baseUrl}/merchant/menus`, {
+      method: 'PUT',
+      headers: this.headers,
+      body: JSON.stringify({ menus }),
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `บันทึกรายการเมนูไม่สำเร็จ (${res.status})`);
+    }
+
+    const data = (await res.json()) as { menus?: MerchantMenuItem[] };
+    return Array.isArray(data.menus) ? data.menus : menus;
   }
 }
 

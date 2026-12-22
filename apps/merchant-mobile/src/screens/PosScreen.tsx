@@ -66,15 +66,6 @@ export function PosScreen({
       setAmount(String(initialAmount));
     }
   }, [initialAmount]);
-
-  useEffect(() => {
-    if (!isModalOpen) {
-      const timer = setTimeout(() => {
-        scannerInputRef.current?.focus();
-      }, 120);
-      return () => clearTimeout(timer);
-    }
-  }, [isModalOpen]);
   const [rfidUid, setRfidUid] = useState('');
   const [scanBuffer, setScanBuffer] = useState('');
   const [knownBalances, setKnownBalances] = useState<Record<string, string>>({});
@@ -94,6 +85,12 @@ export function PosScreen({
   const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastChargedRef = useRef<{ uid: string; at: number } | null>(null);
   const latestBufferRef = useRef('');
+  const amountRef = useRef('');
+  const chargingRef = useRef(false);
+
+  useEffect(() => {
+    amountRef.current = amount;
+  }, [amount]);
 
   const isModalOpen = pauseScanner || scanModalVisible || manualModalVisible || successData !== null;
 
@@ -189,6 +186,13 @@ export function PosScreen({
       setRfidUid(cleaned);
       setSuccessData(null);
       void playScanBeep();
+
+      const currentAmt = parseFloat(amountRef.current);
+      if (!isNaN(currentAmt) && currentAmt > 0) {
+        void handleCharge(cleaned, amountRef.current);
+      } else {
+        showCooldownWarning('กรุณาระบุจำนวนเงินก่อนสแกนบัตร');
+      }
     }
   }
 
@@ -240,18 +244,21 @@ export function PosScreen({
     }
   }
 
-  async function handleCharge() {
-    const amountNum = parseFloat(amount);
+  async function handleCharge(overrideUid?: string, overrideAmount?: string) {
+    if (chargingRef.current) return;
+    const rawAmount = overrideAmount ?? amount;
+    const amountNum = parseFloat(rawAmount);
     if (isNaN(amountNum) || amountNum <= 0) {
       Alert.alert('ข้อผิดพลาด', 'กรุณาระบุจำนวนเงินค่าสินค้าให้ถูกต้อง');
       return;
     }
-    if (!rfidUid.trim()) {
+    const uid = (overrideUid ?? rfidUid).trim();
+    if (!uid) {
       Alert.alert('ข้อผิดพลาด', 'กรุณาสแกนหรือระบุ RFID UID ของนักเรียน');
       return;
     }
 
-    const uid = rfidUid.trim();
+    chargingRef.current = true;
     setLoading(true);
     setSuccessData(null);
 
@@ -279,6 +286,7 @@ export function PosScreen({
         const message = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดโหมด Offline';
         Alert.alert('ชำระเงินแบบ Offline ไม่สำเร็จ', message);
       } finally {
+        chargingRef.current = false;
         setLoading(false);
       }
     } else {
@@ -319,6 +327,7 @@ export function PosScreen({
         const message = err instanceof Error ? err.message : 'ชำระเงินไม่สำเร็จ';
         Alert.alert('การชำระเงินถูกปฏิเสธ', message);
       } finally {
+        chargingRef.current = false;
         setLoading(false);
       }
     }
@@ -327,6 +336,13 @@ export function PosScreen({
   function handleSelectScannedCard(uid: string) {
     setRfidUid(uid);
     setScanModalVisible(false);
+    void playScanBeep();
+    const currentAmt = parseFloat(amountRef.current);
+    if (!isNaN(currentAmt) && currentAmt > 0) {
+      void handleCharge(uid, amountRef.current);
+    } else {
+      showCooldownWarning('กรุณาระบุจำนวนเงินก่อนเลือกบัตร');
+    }
   }
 
   return (
@@ -493,21 +509,15 @@ export function PosScreen({
         })}
       </View>
 
-      {/* Primary Confirm Payment Button */}
-      <TouchableOpacity
-        style={[styles.chargeButton, loading && styles.chargeButtonDisabled]}
-        onPress={handleCharge}
-        disabled={loading}
-        activeOpacity={0.85}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
+      {/* Auto-charge Loading Indicator */}
+      {loading && (
+        <View style={[styles.chargeButton, styles.chargeButtonDisabled]}>
           <View style={styles.chargeBtnInner}>
-            <Text style={styles.chargeButtonText}>ยืนยันการชำระเงิน</Text>
+            <ActivityIndicator color="#FFFFFF" />
+            <Text style={styles.chargeButtonText}>กำลังตัดเงินจากบัตร...</Text>
           </View>
-        )}
-      </TouchableOpacity>
+        </View>
+      )}
 
       {/* Scan Card Selector Modal */}
       <Modal
@@ -584,8 +594,16 @@ export function PosScreen({
                 style={styles.modalConfirmBtn}
                 onPress={() => {
                   const trimmed = manualUidDraft.trim().toUpperCase();
-                  if (trimmed) setRfidUid(trimmed);
                   setManualModalVisible(false);
+                  if (trimmed) {
+                    setRfidUid(trimmed);
+                    const currentAmt = parseFloat(amountRef.current);
+                    if (!isNaN(currentAmt) && currentAmt > 0) {
+                      void handleCharge(trimmed, amountRef.current);
+                    } else {
+                      showCooldownWarning('กรุณาระบุจำนวนเงินก่อนกรอกบัตร');
+                    }
+                  }
                 }}
               >
                 <Text style={styles.modalConfirmText}>ตกลง</Text>
