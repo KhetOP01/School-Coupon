@@ -37,6 +37,10 @@ export interface MerchantMenuItem {
   name: string;
   options: string[];
   allowCustomOption?: boolean;
+  imageUri?: string;
+  basePrice?: number;
+  sizeOptions?: string[];
+  optionSections?: Array<{ title: string; options: string[] }>;
 }
 
 export interface VoidResponse {

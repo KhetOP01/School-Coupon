@@ -21,6 +21,7 @@ import { VoidScreen } from './screens/VoidScreen';
 import { SummaryScreen } from './screens/SummaryScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { merchantApi } from './api/merchant-api';
+import { CircularRevealSplash } from './components/CircularRevealSplash';
 import {
   clearRememberedMerchantAuth,
   clearRememberedMerchantSessionOnly,
@@ -237,29 +238,6 @@ function MerchantApp() {
     setActiveTab('menu');
   }
 
-  if (hydratingSession) {
-    return (
-      <View
-        style={[
-          styles.screenWrapper,
-          { backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-        ]}
-      >
-        <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#1D63ED" />
-      </View>
-    );
-  }
-
-  if (!merchant) {
-    return (
-      <View style={[styles.screenWrapper, { backgroundColor: '#EEF4FF' }]}>
-        <StatusBar barStyle="light-content" />
-        <LoginScreen topInset={topInset} onLoginSuccess={handleLoginSuccess} />
-      </View>
-    );
-  }
-
   function handlePaymentSuccess(payment: PaymentResponse) {
     setRecentPayments((prev) => [payment, ...prev]);
   }
@@ -270,9 +248,20 @@ function MerchantApp() {
 
   return (
     <View style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
+      {hydratingSession ? (
+        <View style={[styles.screenWrapper, { backgroundColor: '#EEF4FF' }]}>
+          <StatusBar barStyle="light-content" />
+        </View>
+      ) : !merchant ? (
+        <View style={[styles.screenWrapper, { backgroundColor: '#EEF4FF' }]}>
+          <StatusBar barStyle="light-content" />
+          <LoginScreen topInset={topInset} onLoginSuccess={handleLoginSuccess} />
+        </View>
+      ) : (
+        <>
+          <StatusBar barStyle="light-content" />
 
-      <View style={styles.screenWrapper}>
+          <View style={styles.screenWrapper}>
         {/* Top Royal Blue Header */}
         {!hideChrome && (
         <View style={[styles.topHeader, { paddingTop: topInset + 10 }]}>
@@ -422,6 +411,14 @@ function MerchantApp() {
         </View>
         )}
       </View>
+        </>
+      )}
+
+      <CircularRevealSplash
+        ready={!hydratingSession}
+        title="School Coupon POS"
+        subtitle="ระบบรับชำระเงินสำหรับร้านค้า"
+      />
     </View>
   );
 }
@@ -434,12 +431,13 @@ export default function App() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#EEF4FF',
+          backgroundColor: '#1248A8',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <ActivityIndicator size="large" color="#1D63ED" />
+        <StatusBar barStyle="light-content" />
+        <ActivityIndicator size="large" color="#FFFFFF" />
       </View>
     );
   }

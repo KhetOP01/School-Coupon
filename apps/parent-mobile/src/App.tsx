@@ -11,6 +11,7 @@ import { CardSecurityScreen } from './screens/CardSecurityScreen';
 import { SpendingHistoryScreen } from './screens/SpendingHistoryScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { parentApi } from './api/parent-api';
+import { CircularRevealSplash } from './components/CircularRevealSplash';
 import {
   clearRememberedParentAuth,
   clearRememberedParentSessionOnly,
@@ -296,29 +297,6 @@ function ParentApp() {
     setCurrentScreen('home');
   }
 
-  if (hydratingSession) {
-    return (
-      <View
-        style={[
-          styles.root,
-          { backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-        ]}
-      >
-        <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#1D63ED" />
-      </View>
-    );
-  }
-
-  if (!parent) {
-    return (
-      <View style={[styles.root, { backgroundColor: '#EEF4FF' }]}>
-        <StatusBar barStyle="light-content" />
-        <LoginScreen topInset={topInset} onLoginSuccess={handleLoginSuccess} />
-      </View>
-    );
-  }
-
   function updateStudent(updater: (prev: StudentProfile) => StudentProfile) {
     setStudents((prevList) =>
       prevList.map((item) => (item.id === student.id ? updater(item) : item)),
@@ -333,15 +311,26 @@ function ParentApp() {
     currentScreen === 'card';
 
   return (
-    <View
-      style={[
-        styles.root,
-        usesBlueHeader
-          ? { backgroundColor: '#EEF4FF' }
-          : { backgroundColor: '#FFFFFF', paddingTop: topInset },
-      ]}
-    >
-      <StatusBar barStyle={usesBlueHeader ? 'light-content' : 'dark-content'} />
+    <View style={styles.root}>
+      {hydratingSession ? (
+        <View style={[styles.root, { backgroundColor: '#EEF4FF' }]}>
+          <StatusBar barStyle="light-content" />
+        </View>
+      ) : !parent ? (
+        <View style={[styles.root, { backgroundColor: '#EEF4FF' }]}>
+          <StatusBar barStyle="light-content" />
+          <LoginScreen topInset={topInset} onLoginSuccess={handleLoginSuccess} />
+        </View>
+      ) : (
+        <View
+          style={[
+            styles.root,
+            usesBlueHeader
+              ? { backgroundColor: '#EEF4FF' }
+              : { backgroundColor: '#FFFFFF', paddingTop: topInset },
+          ]}
+        >
+          <StatusBar barStyle={usesBlueHeader ? 'light-content' : 'dark-content'} />
 
       <View style={styles.screenBody}>
         {currentScreen === 'home' && (
@@ -448,6 +437,14 @@ function ParentApp() {
           })}
         </View>
       )}
+        </View>
+      )}
+
+      <CircularRevealSplash
+        ready={!hydratingSession}
+        title="School Coupon"
+        subtitle="ระบบคูปองดิจิทัลสำหรับผู้ปกครอง"
+      />
     </View>
   );
 }
@@ -460,12 +457,13 @@ export default function App() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#EEF4FF',
+          backgroundColor: '#1248A8',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <ActivityIndicator size="large" color="#1D63ED" />
+        <StatusBar barStyle="light-content" />
+        <ActivityIndicator size="large" color="#FFFFFF" />
       </View>
     );
   }

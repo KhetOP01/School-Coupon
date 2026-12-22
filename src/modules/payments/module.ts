@@ -9,6 +9,7 @@ import { PostgresMerchantGateway } from './infrastructure/PostgresMerchantGatewa
 import { PostgresPaymentRepository } from './infrastructure/PostgresPaymentRepository';
 import { PostgresStudentPaymentGateway } from './infrastructure/PostgresStudentPaymentGateway';
 import { MerchantAuthController } from './interface/http/merchant-auth.controller';
+import { MerchantMenuController } from './interface/http/merchant-menu.controller';
 import { MerchantPaymentController } from './interface/http/merchant-payment.controller';
 import { MerchantWalletController } from './interface/http/merchant-wallet.controller';
 
@@ -17,7 +18,12 @@ export const STUDENT_PAYMENT_GATEWAY = Symbol('STUDENT_PAYMENT_GATEWAY');
 export const PAYMENT_REPOSITORY = Symbol('PAYMENT_REPOSITORY');
 
 @Module({
-  controllers: [MerchantPaymentController, MerchantAuthController, MerchantWalletController],
+  controllers: [
+    MerchantPaymentController,
+    MerchantAuthController,
+    MerchantWalletController,
+    MerchantMenuController,
+  ],
   providers: [
     PostgresDatabase,
     SystemClock,
