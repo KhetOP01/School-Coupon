@@ -13,7 +13,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parentApi } from '../api/parent-api';
+import { PinPadStep } from '../components/PinPadStep';
 import { loadRememberedParentAuth } from '../auth/parent-auth-storage';
 import { resolveSarabunFont } from '../theme/sarabun';
 import { ParentLoginResponse } from '../types';
@@ -161,6 +163,7 @@ function EyeIcon({ visible }: { visible: boolean }) {
 }
 
 export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
+  const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
@@ -173,6 +176,7 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
   const [heroHeight, setHeroHeight] = useState(topInset + 210);
 
   const [registerVisible, setRegisterVisible] = useState(false);
+  const [registerStep, setRegisterStep] = useState<1 | 2 | 3>(1);
   const [regPhone, setRegPhone] = useState('');
   const [regFullName, setRegFullName] = useState('');
   const [regStudentCodes, setRegStudentCodes] = useState<string[]>(['']);
@@ -257,18 +261,51 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
     }
   }
 
-  async function submitRegister() {
+  function handleRegisterNext() {
+    setRegError(null);
+    if (registerStep === 1) {
+      if (!regPhone.trim() || !regFullName.trim()) {
+        setRegError('กรุณากรอกเบอร์โทรศัพท์และชื่อ-นามสกุลผู้ปกครองให้ครบ');
+        return;
+      }
+      setRegisterStep(2);
+      return;
+    }
+    if (registerStep === 2) {
+      const cleanedCodes = regStudentCodes.map((c) => c.trim()).filter(Boolean);
+      if (cleanedCodes.length === 0) {
+        setRegError('กรุณาระบุรหัสนักเรียนอย่างน้อย 1 คน');
+        return;
+      }
+      setRegisterStep(3);
+      return;
+    }
+    void submitRegister();
+  }
+
+  function handleRegisterBack() {
+    setRegError(null);
+    if (registerStep > 1) {
+      setRegisterStep((prev) => (prev - 1) as 1 | 2 | 3);
+    } else {
+      setRegisterVisible(false);
+    }
+  }
+
+  async function submitRegister(overridePin?: string) {
+    const finalPin = (overridePin ?? regPin).trim();
     const cleanedCodes = regStudentCodes.map((c) => c.trim()).filter(Boolean);
     if (
       !regPhone.trim() ||
       !regFullName.trim() ||
       cleanedCodes.length === 0 ||
-      !/^\d{6}$/.test(regPin.trim())
+      !/^\d{6}$/.test(finalPin)
     ) {
       setRegError('กรุณากรอกข้อมูลให้ครบ (อย่างน้อย 1 รหัสนักเรียน) และตั้งรหัส PIN เป็นตัวเลข 6 หลัก');
       return;
     }
 
+    setRegPin(finalPin);
     setRegError(null);
     setRegLoading(true);
     try {
@@ -276,15 +313,351 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
         phone: regPhone,
         fullName: regFullName,
         studentCodes: cleanedCodes,
-        pin: regPin,
+        pin: finalPin,
       });
       setRegisterVisible(false);
+      setRegisterStep(1);
       onLoginSuccess(response, rememberMe);
     } catch (err) {
       setRegError(err instanceof Error ? err.message : 'ไม่สามารถลงทะเบียนได้');
     } finally {
       setRegLoading(false);
     }
+  }
+
+  if (registerVisible) {
+    const steps = [
+      { id: 1, label: 'ข้อมูลส่วนตัว' },
+      { id: 2, label: 'รหัสนักเรียน' },
+      { id: 3, label: 'ตั้ง PIN' },
+    ];
+
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: '#EEF4FF' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Top Bar */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 14,
+            paddingTop: topInset + 12,
+            paddingBottom: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: '#E2E8F0',
+          }}
+        >
+          <TouchableOpacity
+            onPress={handleRegisterBack}
+            disabled={regLoading}
+            style={{ width: 44, height: 32, justifyContent: 'center', alignItems: 'flex-start' }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.75}
+            accessibilityLabel="ย้อนกลับ"
+          >
+            <Text style={{ fontSize: 22, color: '#1E64EE', fontFamily: resolveSarabunFont('700'), lineHeight: 24 }}>
+              ←
+            </Text>
+          </TouchableOpacity>
+          <Text
+            style={{
+              flex: 1,
+              textAlign: 'center',
+              fontSize: 17,
+              color: '#0F172A',
+              fontFamily: resolveSarabunFont('800'),
+            }}
+          >
+            ลงทะเบียนผู้ปกครองใหม่
+          </Text>
+          <View style={{ minWidth: 44, alignItems: 'flex-end' }}>
+            <Text style={{ fontSize: 12, color: '#64748B', fontFamily: resolveSarabunFont('700') }}>
+              {registerStep}/{steps.length}
+            </Text>
+          </View>
+        </View>
+
+        {/* Stepper Progress Bar */}
+        <View
+          style={{
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 20,
+            paddingVertical: 14,
+            borderBottomWidth: 1,
+            borderBottomColor: '#E2E8F0',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {steps.map((s, idx) => {
+              const isDone = registerStep > s.id;
+              const isCurrent = registerStep === s.id;
+              return (
+                <React.Fragment key={s.id}>
+                  <View style={{ alignItems: 'center', flex: 0 }}>
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: isDone ? '#16A34A' : isCurrent ? '#1E64EE' : '#E2E8F0',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontFamily: resolveSarabunFont('800'),
+                          color: isDone || isCurrent ? '#FFFFFF' : '#64748B',
+                        }}
+                      >
+                        {isDone ? '✓' : s.id}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        marginTop: 5,
+                        fontSize: 11,
+                        fontFamily: resolveSarabunFont(isCurrent ? '800' : '600'),
+                        color: isDone ? '#15803D' : isCurrent ? '#1E64EE' : '#94A3B8',
+                      }}
+                      numberOfLines={1}
+                    >
+                      {s.label}
+                    </Text>
+                  </View>
+                  {idx < steps.length - 1 ? (
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 3,
+                        borderRadius: 2,
+                        marginHorizontal: 8,
+                        marginBottom: 18,
+                        backgroundColor: registerStep > s.id ? '#16A34A' : '#E2E8F0',
+                      }}
+                    />
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Step Body */}
+        {registerStep === 3 ? (
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: '#FFFFFF',
+              paddingBottom: Math.max(insets.bottom, 16),
+            }}
+          >
+            <PinPadStep
+              loading={regLoading}
+              externalError={regError}
+              onPinConfirmed={(confirmedPin) => void submitRegister(confirmedPin)}
+            />
+          </View>
+        ) : (
+        <>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: 16,
+            paddingBottom: keyboardHeight > 0 ? keyboardHeight + 32 : 28,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              padding: 20,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+            }}
+          >
+            {regError ? (
+              <View style={[styles.errorBox, { marginBottom: 14 }]}>
+                <Text style={styles.errorText}>{regError}</Text>
+              </View>
+            ) : null}
+
+            {registerStep === 1 ? (
+              <View>
+                <Text style={{ fontSize: 17, fontFamily: resolveSarabunFont('800'), color: '#0F172A', marginBottom: 4 }}>
+                  ขั้นที่ 1: ข้อมูลผู้ปกครอง
+                </Text>
+                <Text style={{ fontSize: 13, fontFamily: resolveSarabunFont('400'), color: '#64748B', marginBottom: 16 }}>
+                  กรอกเบอร์โทรศัพท์และชื่อ-นามสกุลผู้ปกครองสำหรับใช้งานระบบ
+                </Text>
+
+                <Text style={styles.modalLabel}>เบอร์โทรศัพท์</Text>
+                <TextInput
+                  style={[styles.modalInput, { marginBottom: 14 }]}
+                  value={regPhone}
+                  onChangeText={setRegPhone}
+                  keyboardType="phone-pad"
+                  placeholder="เช่น 0855555555"
+                  placeholderTextColor="#94A3B8"
+                />
+
+                <Text style={styles.modalLabel}>ชื่อ-นามสกุลผู้ปกครอง</Text>
+                <TextInput
+                  style={[styles.modalInput, { marginBottom: 4 }]}
+                  value={regFullName}
+                  onChangeText={setRegFullName}
+                  placeholder="เช่น คุณมานะ รักดี"
+                  placeholderTextColor="#94A3B8"
+                />
+              </View>
+            ) : registerStep === 2 ? (
+              <View>
+                <Text style={{ fontSize: 17, fontFamily: resolveSarabunFont('800'), color: '#0F172A', marginBottom: 4 }}>
+                  ขั้นที่ 2: เชื่อมโยงรหัสนักเรียน
+                </Text>
+                <Text style={{ fontSize: 13, fontFamily: resolveSarabunFont('400'), color: '#64748B', marginBottom: 16 }}>
+                  เพิ่มรหัสนักเรียนของบุตรหลานได้มากกว่า 1 คน
+                </Text>
+
+                <View style={[styles.regStudentHeaderRow, { marginBottom: 10 }]}>
+                  <Text style={[styles.modalLabel, { marginBottom: 0 }]}>
+                    รหัสนักเรียน (เพิ่มได้หลายคน)
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.addChildBtn}
+                    onPress={() => setRegStudentCodes((prev) => [...prev, ''])}
+                    disabled={regLoading}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.addChildBtnText}>+ เพิ่มลูก</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {regStudentCodes.map((codeValue, index) => (
+                  <View key={index} style={styles.regStudentRow}>
+                    <TextInput
+                      style={[styles.modalInput, styles.regStudentInput]}
+                      value={codeValue}
+                      onChangeText={(text) =>
+                        setRegStudentCodes((prev) =>
+                          prev.map((item, idx) => (idx === index ? text : item)),
+                        )
+                      }
+                      autoCapitalize="characters"
+                      placeholder={
+                        index === 0
+                          ? 'รหัสคนที่ 1 (เช่น STD-1001)'
+                          : `รหัสคนที่ ${index + 1} (เช่น STD-1002)`
+                      }
+                      placeholderTextColor="#94A3B8"
+                    />
+                    {regStudentCodes.length > 1 && (
+                      <TouchableOpacity
+                        style={styles.removeChildBtn}
+                        onPress={() =>
+                          setRegStudentCodes((prev) =>
+                            prev.filter((_, idx) => idx !== index),
+                          )
+                        }
+                        disabled={regLoading}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={styles.removeChildBtnText}>✕</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View>
+                <Text style={{ fontSize: 17, fontFamily: resolveSarabunFont('800'), color: '#0F172A', marginBottom: 4 }}>
+                  ขั้นที่ 3: ตั้งรหัส PIN 6 หลัก
+                </Text>
+                <Text style={{ fontSize: 13, fontFamily: resolveSarabunFont('400'), color: '#64748B', marginBottom: 16 }}>
+                  ใช้รหัสนี้สำหรับเข้าสู่ระบบผู้ปกครองครั้งถัดไป
+                </Text>
+
+                <Text style={styles.modalLabel}>ตั้งรหัส PIN (ตัวเลข 6 หลัก)</Text>
+                <TextInput
+                  style={[styles.modalInput, { marginBottom: 4, letterSpacing: 4, textAlign: 'center' }]}
+                  value={regPin}
+                  onChangeText={setRegPin}
+                  keyboardType="number-pad"
+                  secureTextEntry
+                  maxLength={6}
+                  placeholder="••••••"
+                  placeholderTextColor="#94A3B8"
+                />
+              </View>
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Sticky Bottom Actions (stays pinned at bottom, hidden while keyboard is open so it never slides up) */}
+        {keyboardHeight === 0 ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: Math.max(insets.bottom, 16) + 12,
+            backgroundColor: '#FFFFFF',
+            borderTopWidth: 1,
+            borderTopColor: '#E2E8F0',
+          }}
+        >
+          <TouchableOpacity
+            style={{
+              flex: 1,
+              paddingVertical: 14,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: '#CBD5E1',
+              alignItems: 'center',
+              backgroundColor: '#FFFFFF',
+            }}
+            onPress={handleRegisterBack}
+            disabled={regLoading}
+            activeOpacity={0.8}
+          >
+            <Text style={{ color: '#475569', fontFamily: resolveSarabunFont('700'), fontSize: 15 }}>
+              {registerStep === 1 ? 'ยกเลิก' : 'ย้อนกลับ'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              flex: 1.4,
+              paddingVertical: 14,
+              borderRadius: 12,
+              backgroundColor: '#1E64EE',
+              alignItems: 'center',
+            }}
+            onPress={handleRegisterNext}
+            disabled={regLoading}
+            activeOpacity={0.85}
+          >
+            {regLoading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={{ color: '#FFFFFF', fontFamily: resolveSarabunFont('800'), fontSize: 15 }}>
+                ถัดไป
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+        ) : null}
+        </>
+        )}
+      </KeyboardAvoidingView>
+    );
   }
 
   return (
@@ -441,6 +814,7 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
                 onPress={() => {
                   setRegError(null);
                   setRegStudentCodes(['']);
+                  setRegisterStep(1);
                   setRegisterVisible(true);
                 }}
                 activeOpacity={0.8}

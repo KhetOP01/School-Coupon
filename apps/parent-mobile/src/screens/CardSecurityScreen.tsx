@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -107,17 +108,28 @@ export function CardSecurityScreen({
         {/* Hero Virtual RFID Card Preview */}
         <View style={[styles.cardPreview, isLost && styles.cardPreviewLost]}>
           <View style={styles.cardDecorCircle} />
+          <Image
+            source={require('../../assets/mascot-student-card.png')}
+            style={{
+              position: 'absolute',
+              right: 2,
+              bottom: 0,
+              width: 112,
+              height: 112,
+            }}
+            resizeMode="contain"
+          />
 
           <View style={styles.cardTopRow}>
             <Text style={styles.cardTitle}>บัตร RFID ประจำตัวนักเรียน</Text>
             <CardChipIcon />
           </View>
 
-          <Text style={styles.cardHolder}>
+          <Text style={[styles.cardHolder, { paddingRight: 90 }]} numberOfLines={1} adjustsFontSizeToFit>
             {student.firstName} {student.lastName}
           </Text>
 
-          <View style={styles.uidPill}>
+          <View style={[styles.uidPill, { maxWidth: '72%' }]}>
             <Text style={styles.uidLabel}>UID: </Text>
             <Text style={styles.cardUid} numberOfLines={1} adjustsFontSizeToFit>
               {card?.rfidUid ?? 'ยังไม่ได้ผูกบัตร'}

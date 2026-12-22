@@ -415,8 +415,7 @@ export function MenuScreen({
             }}
             activeOpacity={0.75}
           >
-            <Text style={{ fontSize: 18, color: '#2563EB', fontWeight: '700' }}>←</Text>
-            <Text style={{ fontSize: 15, color: '#2563EB', fontWeight: '700' }}>กลับ</Text>
+            <Text style={{ fontSize: 22, color: '#2563EB', fontWeight: '700', lineHeight: 24 }}>←</Text>
           </TouchableOpacity>
 
           <Text
@@ -725,8 +724,7 @@ export function MenuScreen({
             }}
             activeOpacity={0.75}
           >
-            <Text style={{ fontSize: 18, color: '#2563EB', fontWeight: '700' }}>←</Text>
-            <Text style={{ fontSize: 15, color: '#2563EB', fontWeight: '700' }}>กลับ</Text>
+            <Text style={{ fontSize: 22, color: '#2563EB', fontWeight: '700', lineHeight: 24 }}>←</Text>
           </TouchableOpacity>
 
           <Text

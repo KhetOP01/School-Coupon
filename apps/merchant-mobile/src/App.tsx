@@ -22,6 +22,7 @@ import { SummaryScreen } from './screens/SummaryScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { merchantApi } from './api/merchant-api';
 import { CircularRevealSplash } from './components/CircularRevealSplash';
+import { PinUnlockScreen } from './components/PinUnlockScreen';
 import {
   clearRememberedMerchantAuth,
   clearRememberedMerchantSessionOnly,
@@ -140,6 +141,10 @@ function MerchantApp() {
 
   const [merchant, setMerchant] = useState<MerchantProfile | null>(null);
   const [hydratingSession, setHydratingSession] = useState<boolean>(true);
+  const [quickLoginCode, setQuickLoginCode] = useState<string | null>(null);
+  const [quickLoginName, setQuickLoginName] = useState<string | null>(null);
+  const [pinUnlockLoading, setPinUnlockLoading] = useState<boolean>(false);
+  const [pinUnlockError, setPinUnlockError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('menu');
   const [merchantId, setMerchantId] = useState<number>(1);
   const [isOffline, setIsOffline] = useState<boolean>(false);
@@ -163,43 +168,11 @@ function MerchantApp() {
     async function restoreSession() {
       try {
         const saved = await loadRememberedMerchantAuth();
-        if (!saved?.rememberMe || !saved.session?.token) {
-          return;
-        }
-
-        const cachedSession = saved.session;
-        merchantApi.setSession(cachedSession.token, cachedSession.merchant.id);
-
-        try {
-          const fresh = await merchantApi.getMe();
-          if (cancelled) return;
-          const updatedSession: MerchantLoginResponse = {
-            token: cachedSession.token,
-            merchant: fresh.merchant,
-          };
-          setMerchant(fresh.merchant);
-          setMerchantId(fresh.merchant.id);
-          await saveRememberedMerchantAuth({
-            rememberMe: true,
-            merchantCode: fresh.merchant.merchantCode,
-            session: updatedSession,
-          });
-          void refreshOfflineCardCache();
-        } catch (err) {
-          if (cancelled) return;
-          const status =
-            err && typeof err === 'object' && 'status' in err
-              ? Number((err as { status?: number }).status)
-              : undefined;
-          if (status === 401 || status === 403) {
-            merchantApi.logout();
-            await clearRememberedMerchantSessionOnly();
-          } else {
-            // Allow cached session offline for POS continuity
-            setMerchant(cachedSession.merchant);
-            setMerchantId(cachedSession.merchant.id);
-            setIsOffline(true);
-          }
+        if (cancelled) return;
+        const savedCode = saved?.merchantCode || saved?.session?.merchant.merchantCode || '';
+        if (savedCode) {
+          setQuickLoginCode(savedCode);
+          setQuickLoginName(saved?.session?.merchant.name ?? null);
         }
       } finally {
         if (!cancelled) {
@@ -214,20 +187,40 @@ function MerchantApp() {
     };
   }, []);
 
-  function handleLoginSuccess(session: MerchantLoginResponse, rememberMe = false) {
+  async function handleQuickPinSubmit(pin: string) {
+    if (!quickLoginCode) return;
+    setPinUnlockError(null);
+    setPinUnlockLoading(true);
+    try {
+      const response = await merchantApi.login(quickLoginCode, pin);
+      setPinUnlockError(null);
+      handleLoginSuccess(response, true);
+    } catch (err) {
+      setPinUnlockError(err instanceof Error ? err.message : 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่');
+    } finally {
+      setPinUnlockLoading(false);
+    }
+  }
+
+  function handleSwitchAccount() {
+    void clearRememberedMerchantAuth();
+    setQuickLoginCode(null);
+    setQuickLoginName(null);
+    setPinUnlockError(null);
+  }
+
+  function handleLoginSuccess(session: MerchantLoginResponse, _rememberMe = true) {
     setMerchant(session.merchant);
     setMerchantId(session.merchant.id);
+    setQuickLoginCode(session.merchant.merchantCode);
+    setQuickLoginName(session.merchant.name);
     setActiveTab('menu');
     void refreshOfflineCardCache();
-    if (rememberMe) {
-      void saveRememberedMerchantAuth({
-        rememberMe: true,
-        merchantCode: session.merchant.merchantCode,
-        session,
-      });
-    } else {
-      void clearRememberedMerchantAuth();
-    }
+    void saveRememberedMerchantAuth({
+      rememberMe: true,
+      merchantCode: session.merchant.merchantCode,
+      session,
+    });
   }
 
   function handleLogout() {
@@ -235,6 +228,7 @@ function MerchantApp() {
     void clearRememberedMerchantSessionOnly();
     setMerchant(null);
     setRecentPayments([]);
+    setPinUnlockError(null);
     setActiveTab('menu');
   }
 
@@ -251,6 +245,22 @@ function MerchantApp() {
       {hydratingSession ? (
         <View style={[styles.screenWrapper, { backgroundColor: '#EEF4FF' }]}>
           <StatusBar barStyle="light-content" />
+        </View>
+      ) : !merchant && quickLoginCode ? (
+        <View style={[styles.screenWrapper, { backgroundColor: '#FFFFFF' }]}>
+          <StatusBar barStyle="dark-content" />
+          <PinUnlockScreen
+            accountLabel={
+              quickLoginName ? `${quickLoginName} (${quickLoginCode})` : `รหัสร้าน: ${quickLoginCode}`
+            }
+            subtitle="กรุณาใส่รหัสผ่าน PIN"
+            loading={pinUnlockLoading}
+            error={pinUnlockError}
+            topInset={topInset}
+            bottomInset={bottomInset}
+            onSubmitPin={(pin) => void handleQuickPinSubmit(pin)}
+            onSwitchAccount={handleSwitchAccount}
+          />
         </View>
       ) : !merchant ? (
         <View style={[styles.screenWrapper, { backgroundColor: '#EEF4FF' }]}>
@@ -352,6 +362,9 @@ function MerchantApp() {
               pauseScanner={false}
               selectedItemSummary={selectedItemSummary}
               initialAmount={selectedItemPrice}
+              topInset={topInset}
+              bottomInset={bottomInset}
+              onSuccessPageChange={setHideChrome}
               onClearItemSummary={() => {
                 setSelectedItemSummary(null);
                 setSelectedItemPrice(null);

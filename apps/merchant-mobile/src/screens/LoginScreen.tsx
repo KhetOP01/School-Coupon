@@ -13,7 +13,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { merchantApi } from '../api/merchant-api';
+import { PinPadStep } from '../components/PinPadStep';
 import { loadRememberedMerchantAuth } from '../auth/merchant-auth-storage';
 import { resolveSarabunFont } from '../theme/sarabun';
 import { MerchantLoginResponse } from '../types';
@@ -173,6 +175,7 @@ function LoginArrowIcon() {
 }
 
 export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
+  const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [merchantCode, setMerchantCode] = useState('');
   const [pin, setPin] = useState('');
@@ -185,6 +188,7 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
   const [heroHeight, setHeroHeight] = useState(topInset + 210);
 
   const [registerVisible, setRegisterVisible] = useState(false);
+  const [registerStep, setRegisterStep] = useState<1 | 2 | 3>(1);
   const [stallCodeInput, setStallCodeInput] = useState('');
   const [winnerPhoneInput, setWinnerPhoneInput] = useState('');
   const [merchantNameInput, setMerchantNameInput] = useState('');
@@ -270,17 +274,49 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
     }
   }
 
-  async function submitRegister() {
+  function handleRegisterNext() {
+    setRegisterError(null);
+    if (registerStep === 1) {
+      if (!stallCodeInput.trim() || !winnerPhoneInput.trim()) {
+        setRegisterError('กรุณากรอกเลขที่ล็อคประมูลและเบอร์โทรผู้ชนะประมูลให้ครบ');
+        return;
+      }
+      setRegisterStep(2);
+      return;
+    }
+    if (registerStep === 2) {
+      if (!merchantNameInput.trim()) {
+        setRegisterError('กรุณากรอกชื่อร้านค้าที่จะแสดงในระบบ');
+        return;
+      }
+      setRegisterStep(3);
+      return;
+    }
+    void submitRegister();
+  }
+
+  function handleRegisterBack() {
+    setRegisterError(null);
+    if (registerStep > 1) {
+      setRegisterStep((prev) => (prev - 1) as 1 | 2 | 3);
+    } else {
+      setRegisterVisible(false);
+    }
+  }
+
+  async function submitRegister(overridePin?: string) {
+    const finalPin = (overridePin ?? registerPinInput).trim();
     if (
       !stallCodeInput.trim() ||
       !winnerPhoneInput.trim() ||
       !merchantNameInput.trim() ||
-      !/^\d{6}$/.test(registerPinInput.trim())
+      !/^\d{6}$/.test(finalPin)
     ) {
       setRegisterError('กรุณากรอกข้อมูลให้ครบ และตั้งรหัส PIN เป็นตัวเลข 6 หลัก');
       return;
     }
 
+    setRegisterPinInput(finalPin);
     setRegisterError(null);
     setRegisterLoading(true);
     try {
@@ -288,15 +324,403 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
         stallCode: stallCodeInput,
         winnerPhone: winnerPhoneInput,
         merchantName: merchantNameInput,
-        pin: registerPinInput,
+        pin: finalPin,
       });
       setRegisterVisible(false);
+      setRegisterStep(1);
       setRegisteredSession(response);
     } catch (err) {
       setRegisterError(err instanceof Error ? err.message : 'ไม่สามารถลงทะเบียนร้านค้าได้');
     } finally {
       setRegisterLoading(false);
     }
+  }
+
+  if (registerVisible || registeredSession !== null) {
+    const activeStep = registeredSession ? 4 : registerStep;
+    const steps = [
+      { id: 1, label: 'ข้อมูลล็อค' },
+      { id: 2, label: 'ข้อมูลร้าน' },
+      { id: 3, label: 'ตั้ง PIN' },
+      { id: 4, label: 'เสร็จสิ้น' },
+    ];
+
+    return (
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: '#EEF4FF' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Top Bar */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 14,
+            paddingTop: topInset + 12,
+            paddingBottom: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: '#E2E8F0',
+          }}
+        >
+          {registeredSession ? (
+            <View style={{ minWidth: 44 }} />
+          ) : (
+            <TouchableOpacity
+              onPress={handleRegisterBack}
+              disabled={registerLoading}
+              style={{ width: 44, height: 32, justifyContent: 'center', alignItems: 'flex-start' }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.75}
+              accessibilityLabel="ย้อนกลับ"
+            >
+              <Text style={{ fontSize: 22, color: '#1E64EE', fontFamily: resolveSarabunFont('700'), lineHeight: 24 }}>
+                ←
+              </Text>
+            </TouchableOpacity>
+          )}
+          <Text
+            style={{
+              flex: 1,
+              textAlign: 'center',
+              fontSize: 17,
+              color: '#0F172A',
+              fontFamily: resolveSarabunFont('800'),
+            }}
+          >
+            ลงทะเบียนร้านค้าใหม่
+          </Text>
+          <View style={{ minWidth: 44, alignItems: 'flex-end' }}>
+            <Text style={{ fontSize: 12, color: '#64748B', fontFamily: resolveSarabunFont('700') }}>
+              {activeStep}/{steps.length}
+            </Text>
+          </View>
+        </View>
+
+        {/* Stepper Progress Bar */}
+        <View
+          style={{
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 16,
+            paddingVertical: 14,
+            borderBottomWidth: 1,
+            borderBottomColor: '#E2E8F0',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {steps.map((s, idx) => {
+              const isDone = activeStep > s.id;
+              const isCurrent = activeStep === s.id;
+              return (
+                <React.Fragment key={s.id}>
+                  <View style={{ alignItems: 'center', flex: 0 }}>
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: isDone ? '#16A34A' : isCurrent ? '#1E64EE' : '#E2E8F0',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontFamily: resolveSarabunFont('800'),
+                          color: isDone || isCurrent ? '#FFFFFF' : '#64748B',
+                        }}
+                      >
+                        {isDone ? '✓' : s.id}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        marginTop: 5,
+                        fontSize: 11,
+                        fontFamily: resolveSarabunFont(isCurrent ? '800' : '600'),
+                        color: isDone ? '#15803D' : isCurrent ? '#1E64EE' : '#94A3B8',
+                      }}
+                      numberOfLines={1}
+                    >
+                      {s.label}
+                    </Text>
+                  </View>
+                  {idx < steps.length - 1 ? (
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 3,
+                        borderRadius: 2,
+                        marginHorizontal: 6,
+                        marginBottom: 18,
+                        backgroundColor: activeStep > s.id ? '#16A34A' : '#E2E8F0',
+                      }}
+                    />
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Step Body */}
+        {!registeredSession && registerStep === 3 ? (
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: '#FFFFFF',
+              paddingBottom: Math.max(insets.bottom, 16),
+            }}
+          >
+            <PinPadStep
+              loading={registerLoading}
+              externalError={registerError}
+              onPinConfirmed={(confirmedPin) => void submitRegister(confirmedPin)}
+            />
+          </View>
+        ) : (
+        <>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: 16,
+            paddingBottom: keyboardHeight > 0 ? keyboardHeight + 32 : 28,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 20,
+              padding: 20,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+            }}
+          >
+            {registerError && !registeredSession ? (
+              <View style={[styles.errorBox, { marginBottom: 14 }]}>
+                <Text style={styles.errorText}>{registerError}</Text>
+              </View>
+            ) : null}
+
+            {registeredSession ? (
+              <View style={{ alignItems: 'center' }}>
+                <View
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
+                    backgroundColor: '#DCFCE7',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 12,
+                  }}
+                >
+                  <Text style={{ fontSize: 30, color: '#16A34A', fontWeight: '800' }}>✓</Text>
+                </View>
+                <Text
+                  style={{
+                    fontSize: 19,
+                    fontFamily: resolveSarabunFont('800'),
+                    color: '#0F172A',
+                    marginBottom: 6,
+                  }}
+                >
+                  ลงทะเบียนร้านค้าสำเร็จ
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontFamily: resolveSarabunFont('400'),
+                    color: '#64748B',
+                    textAlign: 'center',
+                    marginBottom: 16,
+                  }}
+                >
+                  กรุณาจดรหัสร้านค้าด้านล่างไว้ใช้คู่กับ PIN 6 หลัก สำหรับเข้าสู่ระบบครั้งถัดไป
+                </Text>
+                <View
+                  style={{
+                    backgroundColor: '#EFF6FF',
+                    borderWidth: 1.5,
+                    borderColor: '#BFDBFE',
+                    borderRadius: 14,
+                    paddingVertical: 16,
+                    paddingHorizontal: 24,
+                    alignItems: 'center',
+                    width: '100%',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontFamily: resolveSarabunFont('700'), color: '#1E40AF', marginBottom: 4 }}>
+                    รหัสร้านค้าของคุณ
+                  </Text>
+                  <Text style={{ fontSize: 26, fontFamily: resolveSarabunFont('800'), color: '#1E3A8A', letterSpacing: 1 }}>
+                    {registeredSession.merchant.merchantCode}
+                  </Text>
+                  <Text style={{ fontSize: 14, fontFamily: resolveSarabunFont('600'), color: '#334155', marginTop: 4 }}>
+                    {registeredSession.merchant.name}
+                  </Text>
+                </View>
+              </View>
+            ) : registerStep === 1 ? (
+              <View>
+                <Text style={{ fontSize: 17, fontFamily: resolveSarabunFont('800'), color: '#0F172A', marginBottom: 4 }}>
+                  ขั้นที่ 1: ยืนยันข้อมูลล็อคประมูล
+                </Text>
+                <Text style={{ fontSize: 13, fontFamily: resolveSarabunFont('400'), color: '#64748B', marginBottom: 16 }}>
+                  กรอกเลขที่ล็อคและเบอร์โทรศัพท์ของผู้ชนะประมูลที่แจ้งไว้กับโรงเรียน
+                </Text>
+
+                <Text style={styles.label}>เลขที่ล็อคประมูล (Stall Code)</Text>
+                <TextInput
+                  style={[styles.input, { marginTop: 6, marginBottom: 14 }]}
+                  value={stallCodeInput}
+                  onChangeText={setStallCodeInput}
+                  autoCapitalize="characters"
+                  placeholder="เช่น A-02"
+                  placeholderTextColor="#94A3B8"
+                />
+
+                <Text style={styles.label}>เบอร์โทรผู้ชนะประมูล</Text>
+                <TextInput
+                  style={[styles.input, { marginTop: 6, marginBottom: 4 }]}
+                  value={winnerPhoneInput}
+                  onChangeText={setWinnerPhoneInput}
+                  keyboardType="phone-pad"
+                  placeholder="เช่น 0822222222"
+                  placeholderTextColor="#94A3B8"
+                />
+              </View>
+            ) : registerStep === 2 ? (
+              <View>
+                <Text style={{ fontSize: 17, fontFamily: resolveSarabunFont('800'), color: '#0F172A', marginBottom: 4 }}>
+                  ขั้นที่ 2: ตั้งชื่อร้านค้า
+                </Text>
+                <Text style={{ fontSize: 13, fontFamily: resolveSarabunFont('400'), color: '#64748B', marginBottom: 16 }}>
+                  ชื่อร้านค้านี้จะแสดงให้นักเรียนและผู้ปกครองเห็นในระบบ
+                </Text>
+
+                <Text style={styles.label}>ชื่อร้านค้าที่จะแสดงในระบบ</Text>
+                <TextInput
+                  style={[styles.input, { marginTop: 6, marginBottom: 4 }]}
+                  value={merchantNameInput}
+                  onChangeText={setMerchantNameInput}
+                  placeholder="เช่น ร้านก๋วยเตี๋ยวลุงชัย"
+                  placeholderTextColor="#94A3B8"
+                />
+              </View>
+            ) : (
+              <View>
+                <Text style={{ fontSize: 17, fontFamily: resolveSarabunFont('800'), color: '#0F172A', marginBottom: 4 }}>
+                  ขั้นที่ 3: ตั้งรหัส PIN 6 หลัก
+                </Text>
+                <Text style={{ fontSize: 13, fontFamily: resolveSarabunFont('400'), color: '#64748B', marginBottom: 16 }}>
+                  ใช้รหัสนี้สำหรับเข้าสู่ระบบร้านค้าครั้งถัดไป
+                </Text>
+
+                <Text style={styles.label}>ตั้งรหัส PIN (ตัวเลข 6 หลัก)</Text>
+                <TextInput
+                  style={[styles.input, { marginTop: 6, marginBottom: 4, letterSpacing: 4, textAlign: 'center' }]}
+                  value={registerPinInput}
+                  onChangeText={setRegisterPinInput}
+                  keyboardType="number-pad"
+                  secureTextEntry
+                  maxLength={6}
+                  placeholder="••••••"
+                  placeholderTextColor="#94A3B8"
+                />
+              </View>
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Sticky Bottom Actions (stays pinned at bottom, hidden while keyboard is open so it never slides up) */}
+        {keyboardHeight === 0 ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: Math.max(insets.bottom, 16) + 12,
+            backgroundColor: '#FFFFFF',
+            borderTopWidth: 1,
+            borderTopColor: '#E2E8F0',
+          }}
+        >
+          {registeredSession ? (
+            <TouchableOpacity
+              style={{
+                flex: 1,
+                paddingVertical: 14,
+                borderRadius: 12,
+                backgroundColor: '#1E64EE',
+                alignItems: 'center',
+              }}
+              onPress={() => {
+                const session = registeredSession;
+                setRegisteredSession(null);
+                if (session) {
+                  onLoginSuccess(session, rememberMe);
+                }
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#FFFFFF', fontFamily: resolveSarabunFont('800'), fontSize: 15 }}>
+                เข้าสู่หน้าขาย (POS)
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  paddingVertical: 14,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  alignItems: 'center',
+                  backgroundColor: '#FFFFFF',
+                }}
+                onPress={handleRegisterBack}
+                disabled={registerLoading}
+                activeOpacity={0.8}
+              >
+                <Text style={{ color: '#475569', fontFamily: resolveSarabunFont('700'), fontSize: 15 }}>
+                  {registerStep === 1 ? 'ยกเลิก' : 'ย้อนกลับ'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flex: 1.4,
+                  paddingVertical: 14,
+                  borderRadius: 12,
+                  backgroundColor: '#1E64EE',
+                  alignItems: 'center',
+                }}
+                onPress={handleRegisterNext}
+                disabled={registerLoading}
+                activeOpacity={0.85}
+              >
+                {registerLoading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={{ color: '#FFFFFF', fontFamily: resolveSarabunFont('800'), fontSize: 15 }}>
+                    {registerStep === 3 ? 'ยืนยันลงทะเบียน' : 'ถัดไป'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+        ) : null}
+        </>
+        )}
+      </KeyboardAvoidingView>
+    );
   }
 
   return (
@@ -451,6 +875,7 @@ export function LoginScreen({ topInset, onLoginSuccess }: LoginScreenProps) {
                 }}
                 onPress={() => {
                   setRegisterError(null);
+                  setRegisterStep(1);
                   setRegisterVisible(true);
                 }}
                 activeOpacity={0.8}
