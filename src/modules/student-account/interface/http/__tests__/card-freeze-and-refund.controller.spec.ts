@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { ApiExceptionFilter } from '../../../../../shared/api-exception.filter';
 import { DomainError } from '../../../../../shared/domain-error';
+import { PostgresDatabase } from '../../../../../shared/postgres-database';
 import { FreezeCardUseCase } from '../../../application/freeze-card';
 import { RefundDepartingStudentUseCase } from '../../../application/refund-departing-student';
 import { UnfreezeCardUseCase } from '../../../application/unfreeze-card';
@@ -16,6 +17,7 @@ describe('Card Freeze and Refund HTTP Controllers', () => {
   let freezeCardUseCase: { execute: jest.Mock };
   let unfreezeCardUseCase: { execute: jest.Mock };
   let refundUseCase: { execute: jest.Mock };
+  let dbMock: { pool: { query: jest.Mock } };
 
   const staffAuthGuard = {
     canActivate: jest.fn((context) => {
@@ -34,6 +36,7 @@ describe('Card Freeze and Refund HTTP Controllers', () => {
     freezeCardUseCase = { execute: jest.fn() };
     unfreezeCardUseCase = { execute: jest.fn() };
     refundUseCase = { execute: jest.fn() };
+    dbMock = { pool: { query: jest.fn().mockResolvedValue({ rows: [] }) } };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [FreezeCardController, UnfreezeCardController, RefundStudentController],
@@ -41,6 +44,7 @@ describe('Card Freeze and Refund HTTP Controllers', () => {
         { provide: FreezeCardUseCase, useValue: freezeCardUseCase },
         { provide: UnfreezeCardUseCase, useValue: unfreezeCardUseCase },
         { provide: RefundDepartingStudentUseCase, useValue: refundUseCase },
+        { provide: PostgresDatabase, useValue: dbMock },
       ],
     })
       .overrideGuard(StaffAuthGuard)
@@ -67,6 +71,7 @@ describe('Card Freeze and Refund HTTP Controllers', () => {
     freezeCardUseCase.execute.mockReset();
     unfreezeCardUseCase.execute.mockReset();
     refundUseCase.execute.mockReset();
+    dbMock.pool.query.mockReset().mockResolvedValue({ rows: [] });
     staffAuthGuard.canActivate.mockClear();
   });
 
@@ -171,6 +176,7 @@ describe('Card Freeze and Refund HTTP Controllers', () => {
       cardId: 103,
       cardStatus: 'deactivated',
       departedAt: '2026-11-10T12:00:00.000Z',
+      departureReason: 'TRANSFER',
     });
     expect(refundUseCase.execute).toHaveBeenCalledWith({
       studentId: 30,
