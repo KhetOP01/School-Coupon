@@ -674,9 +674,6 @@ export default function MerchantWalletManagement({
                 เงินเข้าทั้งหมด
               </th>
               <th style={{ padding: '0.85rem 0.8rem', color: '#475569', textAlign: 'right' }}>
-                หักค่าที่แล้ว
-              </th>
-              <th style={{ padding: '0.85rem 0.8rem', color: '#475569', textAlign: 'right' }}>
                 เบิกออกแล้ว
               </th>
               <th style={{ padding: '0.85rem 0.8rem', color: '#475569', textAlign: 'right' }}>
@@ -690,13 +687,13 @@ export default function MerchantWalletManagement({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
                   กำลังโหลดข้อมูลกระเป๋าเงินร้านค้า...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+                <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
                   ยังไม่มีข้อมูลร้านค้าในระบบ
                 </td>
               </tr>
@@ -736,9 +733,6 @@ export default function MerchantWalletManagement({
                     }}
                   >
                     ฿{formatMoney(item.totalSales)}
-                  </td>
-                  <td style={{ padding: '0.85rem 0.8rem', textAlign: 'right', color: '#b45309' }}>
-                    ฿{formatMoney(item.totalRentDeducted)}
                   </td>
                   <td style={{ padding: '0.85rem 0.8rem', textAlign: 'right', color: '#475569' }}>
                     ฿{formatMoney(item.totalWithdrawn)}
