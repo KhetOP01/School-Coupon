@@ -79,6 +79,13 @@ export default function CardReissueForm({
   const [rfidUid, setRfidUid] = useState('');
   const [reissueOpen, setReissueOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [newStudentOpen, setNewStudentOpen] = useState(false);
+  const [newStudentCode, setNewStudentCode] = useState('');
+  const [newFirstName, setNewFirstName] = useState('');
+  const [newLastName, setNewLastName] = useState('');
+  const [newRfidUid, setNewRfidUid] = useState('');
+  const [newStudentError, setNewStudentError] = useState('');
+  const [newStudentBusy, setNewStudentBusy] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editStudentCode, setEditStudentCode] = useState('');
   const [editFirstName, setEditFirstName] = useState('');
@@ -435,29 +442,58 @@ export default function CardReissueForm({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setGuideOpen((prev) => !prev)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              padding: '0.42rem 0.85rem',
-              borderRadius: '10px',
-              border: '1px solid #e2e8f0',
-              background: guideOpen ? '#eff6ff' : '#f8fafc',
-              color: guideOpen ? '#1d4ed8' : '#334155',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z" />
-            </svg>
-            <span>คู่มือการใช้งาน</span>
-            <span>›</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setNewStudentError('');
+                setNewStudentOpen(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.45rem 0.95rem',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                color: '#ffffff',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.22)',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+              </svg>
+              <span>ออกบัตรใหม่</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen((prev) => !prev)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.42rem 0.85rem',
+                borderRadius: '10px',
+                border: '1px solid #e2e8f0',
+                background: guideOpen ? '#eff6ff' : '#f8fafc',
+                color: guideOpen ? '#1d4ed8' : '#334155',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z" />
+              </svg>
+              <span>คู่มือการใช้งาน</span>
+              <span>›</span>
+            </button>
+          </div>
         </div>
 
         {guideOpen && (
@@ -1042,22 +1078,6 @@ export default function CardReissueForm({
                 <label htmlFor="rfidUid" style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e3a8a' }}>
                   สแกนหรือกรอก RFID UID สำหรับบัตรใบใหม่
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setRfidUid('RFID-TEST-' + Math.floor(100000 + Math.random() * 900000))}
-                  style={{
-                    fontSize: '0.78rem',
-                    color: '#1d4ed8',
-                    background: '#ffffff',
-                    border: '1px solid #93c5fd',
-                    borderRadius: '7px',
-                    padding: '0.3rem 0.7rem',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
-                >
-                  🎲 คลิกเพื่อสุ่ม UID บัตรใหม่
-                </button>
               </div>
 
               <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
@@ -1199,35 +1219,7 @@ export default function CardReissueForm({
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.1-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z" />
               </svg>
-              <span>ออกบัตรใหม่</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setInfoNotice(
-                  'การเติมเงินเข้า Wallet ทำผ่านแอปผู้ปกครอง (Parent Mobile App: POST /parent/wallet/topup) ยอดเงินจะผูกกับบัญชีนักเรียนและโอนมาบัตรใหม่อัตโนมัติ',
-                )
-              }
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                padding: '0.55rem 1.1rem',
-                borderRadius: '10px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                color: '#ffffff',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 4.02 2 6.5v11C2 19.98 6.48 22 12 22s10-2.02 10-4.5v-11C22 4.02 17.52 2 12 2zm0 2c4.42 0 8 1.34 8 2.5S16.42 9 12 9 4 7.66 4 6.5 7.58 4 12 4zm0 16c-4.42 0-8-1.34-8-2.5V14.7c1.82 1.1 4.72 1.8 8 1.8s6.18-.7 8-1.8v2.8c0 1.16-3.58 2.5-8 2.5z" />
-              </svg>
-              <span>เติมเงิน</span>
+              <span>เปลี่ยนบัตรใหม่</span>
             </button>
 
             <button
@@ -1519,6 +1511,249 @@ export default function CardReissueForm({
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {newStudentOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+          onClick={() => !newStudentBusy && setNewStudentOpen(false)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setNewStudentError('');
+              if (
+                !newStudentCode.trim() ||
+                !newFirstName.trim() ||
+                !newLastName.trim() ||
+                !newRfidUid.trim()
+              ) {
+                setNewStudentError('กรุณากรอกรหัสนักเรียน ชื่อ นามสกุล และ RFID UID ให้ครบ');
+                return;
+              }
+              setNewStudentBusy(true);
+              try {
+                const resp = await fetch('/admin/students', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    studentCode: newStudentCode.trim(),
+                    firstName: newFirstName.trim(),
+                    lastName: newLastName.trim(),
+                    rfidUid: newRfidUid.trim(),
+                  }),
+                });
+                const payload = (await resp.json().catch(() => ({}))) as {
+                  studentId?: number;
+                  studentCode?: string;
+                  firstName?: string;
+                  lastName?: string;
+                  rfidUid?: string;
+                  walletBalance?: string;
+                  message?: string;
+                };
+                if (!resp.ok) {
+                  setNewStudentError(payload.message ?? 'ไม่สามารถออกบัตรใหม่ได้');
+                  return;
+                }
+                setNewStudentOpen(false);
+                setNewStudentCode('');
+                setNewFirstName('');
+                setNewLastName('');
+                setNewRfidUid('');
+                if (payload.studentId) {
+                  setSearchInput(String(payload.studentId));
+                  await fetchPreviewById(String(payload.studentId));
+                }
+                setInfoNotice(
+                  `ออกบัตรใหม่สำเร็จ: ${payload.firstName} ${payload.lastName} (${payload.studentCode}) • บัตร ${payload.rfidUid} • ยอดเงิน ฿${payload.walletBalance}`,
+                );
+              } catch {
+                setNewStudentError('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
+              } finally {
+                setNewStudentBusy(false);
+              }
+            }}
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              background: '#ffffff',
+              borderRadius: '16px',
+              padding: '1.35rem 1.5rem',
+              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.22)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.85rem',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#0f172a' }}>
+                  ออกบัตรใหม่ (นักเรียนที่เข้ามาใหม่)
+                </h3>
+                <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                  เพิ่มข้อมูลนักเรียนใหม่พร้อมผูกบัตร RFID ใบแรก
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !newStudentBusy && setNewStudentOpen(false)}
+                style={{
+                  border: 'none',
+                  background: '#f1f5f9',
+                  color: '#475569',
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {newStudentError && (
+              <div
+                style={{
+                  padding: '0.6rem 0.85rem',
+                  borderRadius: '8px',
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#b91c1c',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                }}
+              >
+                {newStudentError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
+                รหัสนักเรียน *
+              </label>
+              <input
+                type="text"
+                value={newStudentCode}
+                onChange={(e) => setNewStudentCode(e.target.value)}
+                placeholder="เช่น STD-1010"
+                style={{
+                  padding: '0.55rem 0.75rem',
+                  borderRadius: '9px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.88rem',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
+                  ชื่อ *
+                </label>
+                <input
+                  type="text"
+                  value={newFirstName}
+                  onChange={(e) => setNewFirstName(e.target.value)}
+                  placeholder="เช่น ด.ช.มานะ"
+                  style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '9px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.88rem',
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
+                  นามสกุล *
+                </label>
+                <input
+                  type="text"
+                  value={newLastName}
+                  onChange={(e) => setNewLastName(e.target.value)}
+                  placeholder="เช่น ใจดี"
+                  style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '9px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.88rem',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+              <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
+                สแกนหรือกรอก RFID UID บัตรใบใหม่ *
+              </label>
+              <input
+                type="text"
+                value={newRfidUid}
+                onChange={(e) => setNewRfidUid(e.target.value)}
+                placeholder="แตะบัตรเพื่อสแกน UID"
+                style={{
+                  padding: '0.55rem 0.75rem',
+                  borderRadius: '9px',
+                  border: '1px solid #93c5fd',
+                  background: '#f8fafc',
+                  fontSize: '0.88rem',
+                  fontFamily: 'monospace',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.4rem' }}>
+              <button
+                type="button"
+                disabled={newStudentBusy}
+                onClick={() => setNewStudentOpen(false)}
+                style={{
+                  padding: '0.55rem 1rem',
+                  borderRadius: '9px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#475569',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={newStudentBusy}
+                style={{
+                  padding: '0.55rem 1.2rem',
+                  borderRadius: '9px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  color: '#ffffff',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: newStudentBusy ? 'not-allowed' : 'pointer',
+                  opacity: newStudentBusy ? 0.7 : 1,
+                }}
+              >
+                {newStudentBusy ? 'กำลังบันทึก...' : 'ยืนยันออกบัตรใหม่'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>

@@ -140,6 +140,135 @@ export class AdminQueryController {
     };
   }
 
+  @Post('students')
+  async createStudentWithCard(
+    @Body()
+    body: {
+      studentCode?: string;
+      firstName?: string;
+      lastName?: string;
+      rfidUid?: string;
+      initialBalance?: number | string;
+      dailyLimit?: number | string;
+    },
+  ) {
+    const studentCode = typeof body.studentCode === 'string' ? body.studentCode.trim() : '';
+    const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : '';
+    const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
+    const rfidUid = typeof body.rfidUid === 'string' ? body.rfidUid.trim() : '';
+
+    if (
+      !studentCode ||
+      !firstName ||
+      !lastName ||
+      !rfidUid ||
+      studentCode.length > 20 ||
+      firstName.length > 100 ||
+      lastName.length > 100 ||
+      rfidUid.length > 50
+    ) {
+      throw new BadRequestException({
+        code: 'INVALID_NEW_STUDENT',
+        message: 'กรุณากรอกรหัสนักเรียน ชื่อ นามสกุล และ RFID UID ให้ครบถ้วน',
+      });
+    }
+
+    const parsedBalance =
+      body.initialBalance === undefined || body.initialBalance === ''
+        ? 0
+        : Number(body.initialBalance);
+    if (!Number.isFinite(parsedBalance) || parsedBalance < 0) {
+      throw new BadRequestException({
+        code: 'INVALID_INITIAL_BALANCE',
+        message: 'ยอดเงินเริ่มต้นต้องเป็นตัวเลขตั้งแต่ 0 บาทขึ้นไป',
+      });
+    }
+
+    const parsedLimit =
+      body.dailyLimit === undefined || body.dailyLimit === '' ? 200 : Number(body.dailyLimit);
+    if (!Number.isFinite(parsedLimit) || parsedLimit < 0) {
+      throw new BadRequestException({
+        code: 'INVALID_DAILY_LIMIT',
+        message: 'วงเงินต่อวันต้องเป็นตัวเลขตั้งแต่ 0 บาทขึ้นไป',
+      });
+    }
+
+    const client = await this.db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const studentRes = await client.query<{
+        id: number;
+        student_code: string;
+        first_name: string;
+        last_name: string;
+        wallet_balance: string;
+      }>(
+        `
+        INSERT INTO students (
+          student_code,
+          first_name,
+          last_name,
+          wallet_balance,
+          current_daily_limit,
+          next_daily_limit
+        )
+        VALUES ($1, $2, $3, $4, $5, $5)
+        RETURNING id, student_code, first_name, last_name, wallet_balance::text AS wallet_balance
+        `,
+        [studentCode, firstName, lastName, parsedBalance.toFixed(2), parsedLimit.toFixed(2)],
+      );
+      const student = studentRes.rows[0];
+
+      const cardRes = await client.query<{
+        id: number;
+        rfid_uid: string;
+        status: string;
+      }>(
+        `
+        INSERT INTO rfid_cards (rfid_uid, student_id, status)
+        VALUES ($1, $2, 'active')
+        RETURNING id, rfid_uid, status
+        `,
+        [rfidUid, student.id],
+      );
+      const card = cardRes.rows[0];
+
+      await client.query('COMMIT');
+
+      return {
+        studentId: student.id,
+        studentCode: student.student_code,
+        firstName: student.first_name,
+        lastName: student.last_name,
+        walletBalance: Number(student.wallet_balance).toFixed(2),
+        cardId: card.id,
+        rfidUid: card.rfid_uid,
+        cardStatus: card.status,
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      if (typeof error === 'object' && error !== null && 'code' in error) {
+        const pgErr = error as { code?: string; constraint?: string };
+        if (pgErr.code === '23505') {
+          if (pgErr.constraint?.includes('rfid_uid')) {
+            throw new ConflictException({
+              code: 'RFID_UID_CONFLICT',
+              message: 'รหัส RFID UID นี้ถูกใช้งานในระบบแล้ว',
+            });
+          }
+          throw new ConflictException({
+            code: 'STUDENT_CODE_CONFLICT',
+            message: 'รหัสนักเรียนนี้มีอยู่ในระบบแล้ว',
+          });
+        }
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   @Patch('students/:id')
   async updateStudentProfile(
     @Param('id', ParseIntPipe) id: number,
