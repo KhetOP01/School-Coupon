@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import CardReissueForm from './reissue-form';
 import CardManagementForm from './card-management-form';
-import SettlementApprovalForm from './settlement-approval-form';
+import DepartureRefundForm from './departure-refund-form';
 import StudentDirectory from './student-directory';
 import StaffUserManagement from './staff-user-management';
 import MerchantManagement from './merchant-management';
@@ -13,7 +13,7 @@ type ActiveTab =
   | 'directory'
   | 'reissue'
   | 'cards'
-  | 'settlements'
+  | 'refund'
   | 'merchantWallets'
   | 'staffUsers'
   | 'stalls';
@@ -31,13 +31,62 @@ export default function AdminDashboard({
   sessionExpiry?: string;
   sessionUser?: SessionUser;
 }) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('directory');
+  const [activeTab, setActiveTabState] = useState<ActiveTab>('directory');
   const [hoveredTab, setHoveredTab] = useState<ActiveTab | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<number | undefined>(undefined);
   const [selectedCardId, setSelectedCardId] = useState<number | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [pendingRefundCount, setPendingRefundCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function pollPendingRefunds() {
+      try {
+        const res = await fetch('/admin/refund-requests?status=PENDING', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as { pendingCount?: number };
+        if (active && typeof data.pendingCount === 'number') {
+          setPendingRefundCount(data.pendingCount);
+        }
+      } catch {
+        // Ignore background poll error
+      }
+    }
+    void pollPendingRefunds();
+    const timer = window.setInterval(() => void pollPendingRefunds(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const validTabs: ActiveTab[] = [
+    'directory',
+    'reissue',
+    'cards',
+    'refund',
+    'merchantWallets',
+    'stalls',
+    ...(sessionUser.role === 'admin' ? (['staffUsers'] as ActiveTab[]) : []),
+  ];
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab') as ActiveTab | null;
+    if (tabParam && validTabs.includes(tabParam)) {
+      setActiveTabState(tabParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function setActiveTab(tab: ActiveTab) {
+    setActiveTabState(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    window.history.replaceState({}, '', url.toString());
+  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -91,7 +140,7 @@ export default function AdminDashboard({
     {
       id: 'reissue',
       title: 'ออกบัตรใหม่',
-      subtitle: '(UC-01)',
+      subtitle: '(Card Issue)',
       icon: (
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
           <path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z" />
@@ -100,8 +149,8 @@ export default function AdminDashboard({
     },
     {
       id: 'cards',
-      title: 'อายัด/คืนเงินนักเรียน',
-      subtitle: '(UC-02)',
+      title: 'ระงับบัตร / ร้านค้า',
+      subtitle: '(Card Status)',
       icon: (
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z" />
@@ -109,12 +158,12 @@ export default function AdminDashboard({
       ),
     },
     {
-      id: 'settlements',
-      title: 'อนุมัติยอดโอนร้านค้า',
-      subtitle: '(UC-07)',
+      id: 'refund',
+      title: 'คืนเงินนักเรียน',
+      subtitle: '(Refund)',
       icon: (
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-4 15H8v-4h2v4zm3 0h-2v-6h2v6zm3 0h-2v-3h2v3zm-3-8V3.5L18.5 9H13z" />
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15v1h-2v-1H9v-2h4c.55 0 1-.45 1-1s-.45-1-1-1h-2c-1.66 0-3-1.34-3-3 0-1.3.84-2.4 2-2.82V6h2v1h2v2h-4c-.55 0-1 .45-1 1s.45 1 1 1h2c1.66 0 3 1.34 3 3 0 1.3-.84 2.4-2 2.82z" />
         </svg>
       ),
     },
@@ -251,16 +300,40 @@ export default function AdminDashboard({
                   >
                     {tab.icon}
                   </div>
-                  <div style={{ minWidth: 0 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
                     <div
                       style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.4rem',
                         fontSize: '0.86rem',
                         fontWeight: isActive ? 700 : 600,
                         lineHeight: 1.25,
                         color: isActive || isHovered ? '#ffffff' : '#e2e8f0',
                       }}
                     >
-                      {tab.title}
+                      <span style={{ whiteSpace: 'nowrap' }}>{tab.title}</span>
+                      {tab.id === 'refund' && pendingRefundCount > 0 && (
+                        <span
+                          style={{
+                            minWidth: '20px',
+                            height: '20px',
+                            padding: '0 6px',
+                            borderRadius: '9999px',
+                            background: '#ef4444',
+                            color: '#ffffff',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {pendingRefundCount}
+                        </span>
+                      )}
                     </div>
                     <div
                       style={{
@@ -456,11 +529,16 @@ export default function AdminDashboard({
                 <CardManagementForm
                   key={`cards-${formKey}`}
                   initialCardId={selectedCardId}
-                  initialStudentId={selectedStudentId}
                 />
               )}
 
-              {activeTab === 'settlements' && <SettlementApprovalForm />}
+              {activeTab === 'refund' && (
+                <DepartureRefundForm
+                  key={`refund-${formKey}`}
+                  initialStudentId={selectedStudentId}
+                  onPendingCountChange={setPendingRefundCount}
+                />
+              )}
 
               {activeTab === 'merchantWallets' && (
                 <MerchantWalletManagement userRole={sessionUser.role} />

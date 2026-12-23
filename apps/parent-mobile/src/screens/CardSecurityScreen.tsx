@@ -1,17 +1,27 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { parentApi } from '../api/parent-api';
 import { HeaderRightActions } from '../components/HeaderRightActions';
+import { RefundRequestModal } from '../components/RefundRequestModal';
 import { StudentProfile } from '../types';
+import {
+  loadRefundBankAccount,
+  SavedRefundBankAccount,
+  saveRefundBankAccount,
+} from '../utils/refund-bank-storage';
 
 interface CardSecurityScreenProps {
   student: StudentProfile;
@@ -32,6 +42,18 @@ function CardChipIcon() {
   );
 }
 
+const BANK_OPTIONS = [
+  'ธนาคารกสิกรไทย (KBANK)',
+  'ธนาคารกรุงไทย (KTB)',
+  'ธนาคารไทยพาณิชย์ (SCB)',
+  'ธนาคารกรุงเทพ (BBL)',
+  'ธนาคารกรุงศรีอยุธยา (BAY)',
+  'ธนาคารทหารไทยธนชาต (TTB)',
+  'ธนาคารออมสิน (GSB)',
+  'ธนาคารเพื่อการเกษตรฯ (BAAC)',
+  'พร้อมเพย์ (PromptPay)',
+] as const;
+
 export function CardSecurityScreen({
   student,
   students,
@@ -42,9 +64,73 @@ export function CardSecurityScreen({
 }: CardSecurityScreenProps) {
   const [loading, setLoading] = useState(false);
   const [noteModalVisible, setNoteModalVisible] = useState(false);
+  const [bankName, setBankName] = useState('');
+  const [bankDropdownOpen, setBankDropdownOpen] = useState(false);
+  const [accountNumber, setAccountNumber] = useState('');
+  const [accountName, setAccountName] = useState('');
+  const [savedAccount, setSavedAccount] = useState<SavedRefundBankAccount | null>(null);
+  const [editingBank, setEditingBank] = useState(false);
+  const [refundModalVisible, setRefundModalVisible] = useState(false);
+  const [savingBank, setSavingBank] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const scrollRef = useRef<ScrollView>(null);
   const card = student.card;
   const isLost = card?.status === 'lost';
   const isActive = card?.status === 'active';
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadRefundBankAccount(student.id).then((saved) => {
+      if (!mounted) return;
+      setSavedAccount(saved);
+      setBankName(saved?.bankName ?? '');
+      setAccountNumber(saved?.accountNumber ?? '');
+      setAccountName(saved?.accountName ?? '');
+      setEditingBank(!saved);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [student.id]);
+
+  async function handleSaveBankAccount() {
+    if (!bankName.trim() || !accountNumber.trim()) {
+      Alert.alert('ข้อมูลไม่ครบ', 'กรุณาเลือกธนาคาร/พร้อมเพย์ และกรอกเลขบัญชี');
+      return;
+    }
+    const nextAccount: SavedRefundBankAccount = {
+      bankName: bankName.trim(),
+      accountNumber: accountNumber.trim(),
+      accountName: accountName.trim(),
+    };
+    setSavingBank(true);
+    try {
+      await saveRefundBankAccount(student.id, nextAccount);
+      setSavedAccount(nextAccount);
+      setEditingBank(false);
+      Alert.alert('บันทึกสำเร็จ', 'บันทึกบัญชีธนาคารสำหรับรับเงินคืนเรียบร้อยแล้ว');
+    } catch {
+      Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกข้อมูลบัญชีได้');
+    } finally {
+      setSavingBank(false);
+    }
+  }
 
   async function handleFreezeCard() {
     if (!card) {
@@ -99,10 +185,19 @@ export function CardSecurityScreen({
         </View>
       </View>
 
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 48 : 32 },
+        ]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Hero Virtual RFID Card Preview */}
         <View style={[styles.cardPreview, isLost && styles.cardPreviewLost]}>
@@ -173,6 +268,196 @@ export function CardSecurityScreen({
           </View>
         </View>
 
+        {/* Refund Bank Account Card */}
+        <View style={styles.detailCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text style={styles.detailTitle}>บัญชีธนาคารสำหรับรับเงินคืน</Text>
+            {savedAccount && !editingBank ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  setBankName(savedAccount.bankName);
+                  setAccountNumber(savedAccount.accountNumber);
+                  setAccountName(savedAccount.accountName);
+                  setEditingBank(true);
+                }}
+                style={{
+                  backgroundColor: '#EFF6FF',
+                  borderWidth: 1,
+                  borderColor: '#BFDBFE',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 5,
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#1D4ED8' }}>แก้ไข</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <View style={styles.detailDivider} />
+
+          {savedAccount && !editingBank ? (
+            <>
+              <View
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 14,
+                  padding: 14,
+                  gap: 6,
+                }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E40AF' }}>
+                  {savedAccount.bankName}
+                </Text>
+                <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A', letterSpacing: 0.4 }}>
+                  {savedAccount.accountNumber}
+                </Text>
+                {savedAccount.accountName ? (
+                  <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>
+                    ชื่อบัญชี: {savedAccount.accountName}
+                  </Text>
+                ) : null}
+              </View>
+
+              <TouchableOpacity
+                onPress={() => setRefundModalVisible(true)}
+                activeOpacity={0.85}
+                style={{
+                  marginTop: 12,
+                  backgroundColor: '#13429D',
+                  borderRadius: 12,
+                  paddingVertical: 12,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
+                  ขอคืนเงิน / ถอนเงิน
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                ธนาคาร / พร้อมเพย์
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setBankDropdownOpen(true)}
+                style={{
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 11,
+                  backgroundColor: '#F8FAFC',
+                  marginBottom: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: bankName ? '#0F172A' : '#94A3B8',
+                    fontWeight: bankName ? '600' : '400',
+                    flex: 1,
+                  }}
+                  numberOfLines={1}
+                >
+                  {bankName || 'เลือกธนาคารหรือพร้อมเพย์'}
+                </Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginLeft: 8 }}>▼</Text>
+              </TouchableOpacity>
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                เลขที่บัญชี / เบอร์พร้อมเพย์
+              </Text>
+              <TextInput
+                style={{
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  backgroundColor: '#F8FAFC',
+                  marginBottom: 10,
+                }}
+                value={accountNumber}
+                onChangeText={setAccountNumber}
+                onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120)}
+                keyboardType="number-pad"
+                placeholder="เช่น 1234567890"
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                ชื่อบัญชี (ถ้ามี)
+              </Text>
+              <TextInput
+                style={{
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  backgroundColor: '#F8FAFC',
+                  marginBottom: 12,
+                }}
+                value={accountName}
+                onChangeText={setAccountName}
+                onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120)}
+                placeholder="เช่น นางสมศรี ใจดี"
+              />
+
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {savedAccount ? (
+                  <TouchableOpacity
+                    onPress={() => setEditingBank(false)}
+                    activeOpacity={0.8}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#F1F5F9',
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      borderRadius: 12,
+                      paddingVertical: 11,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ color: '#475569', fontSize: 14, fontWeight: '700' }}>ยกเลิก</Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity
+                  onPress={() => void handleSaveBankAccount()}
+                  disabled={savingBank}
+                  activeOpacity={0.85}
+                  style={{
+                    flex: savedAccount ? 1.5 : 1,
+                    backgroundColor: '#13429D',
+                    borderRadius: 12,
+                    paddingVertical: 11,
+                    alignItems: 'center',
+                  }}
+                >
+                  {savingBank ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
+                      บันทึกบัญชีรับเงินคืน
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+        </View>
+
         {/* Freeze Button or Lost Banner */}
         {isActive && (
           <TouchableOpacity
@@ -200,6 +485,74 @@ export function CardSecurityScreen({
         )}
 
       </ScrollView>
+      </KeyboardAvoidingView>
+
+      <RefundRequestModal
+        visible={refundModalVisible}
+        student={student}
+        onClose={() => setRefundModalVisible(false)}
+      />
+
+      {/* Bank Dropdown Modal */}
+      <Modal
+        visible={bankDropdownOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setBankDropdownOpen(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setBankDropdownOpen(false)}
+          style={styles.modalBackdrop}
+        >
+          <View
+            style={[styles.modalCard, { maxHeight: '70%', paddingVertical: 16 }]}
+            onStartShouldSetResponder={() => true}
+          >
+            <Text style={[styles.modalTitle, { marginBottom: 10 }]}>เลือกธนาคาร / พร้อมเพย์</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {BANK_OPTIONS.map((option) => {
+                const selected = bankName === option;
+                return (
+                  <TouchableOpacity
+                    key={option}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setBankName(option);
+                      setBankDropdownOpen(false);
+                    }}
+                    style={{
+                      paddingVertical: 12,
+                      paddingHorizontal: 12,
+                      borderRadius: 10,
+                      marginBottom: 6,
+                      backgroundColor: selected ? '#EFF6FF' : '#F8FAFC',
+                      borderWidth: 1,
+                      borderColor: selected ? '#2563EB' : '#E2E8F0',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: selected ? '700' : '500',
+                        color: selected ? '#1D4ED8' : '#0F172A',
+                      }}
+                    >
+                      {option}
+                    </Text>
+                    {selected ? (
+                      <Text style={{ fontSize: 14, color: '#1D4ED8', fontWeight: '800' }}>✓</Text>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Card Freeze Rule Info Modal */}
       <Modal
@@ -217,7 +570,7 @@ export function CardSecurityScreen({
               <Text style={styles.modalTitle}>กฎการอายัดบัตร (BR-CARD-04)</Text>
             </View>
             <Text style={styles.noteModalBody}>
-              เมื่อกดอายัด บัตรจะเปลี่ยนสถานะเป็น LOST ทันทีและไม่สามารถปลดอายัดกลับมาใช้ได้ ต้องติดต่อเจ้าหน้าที่โรงเรียนออกบัตรใหม่ (UC-01) โดยยอดเงินทั้งหมดจะถูกโอนไปยังบัตรใหม่อัตโนมัติ 100%
+              เมื่อกดอายัด บัตรจะเปลี่ยนสถานะเป็น LOST ทันทีและไม่สามารถปลดอายัดกลับมาใช้ได้ ต้องติดต่อเจ้าหน้าที่โรงเรียนออกบัตรใหม่ โดยยอดเงินทั้งหมดจะถูกโอนไปยังบัตรใหม่อัตโนมัติ 100%
             </Text>
             <TouchableOpacity
               style={styles.noteModalCloseBtn}

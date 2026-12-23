@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { parentApi } from '../api/parent-api';
 import { HeaderRightActions } from '../components/HeaderRightActions';
+import { RefundRequestModal } from '../components/RefundRequestModal';
 import { ParentUser, StudentProfile } from '../types';
 
 interface HomeScreenProps {
@@ -76,6 +77,7 @@ export function HomeScreen({
   const customInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [menuModalVisible, setMenuModalVisible] = useState(false);
   const [noteModalVisible, setNoteModalVisible] = useState(false);
+  const [refundModalVisible, setRefundModalVisible] = useState(false);
   const [baseUrlInput, setBaseUrlInput] = useState('http://192.168.1.53');
 
   const [qrGenerated, setQrGenerated] = useState(false);
@@ -254,6 +256,25 @@ export function HomeScreen({
               </Text>
             </View>
           )}
+
+          <TouchableOpacity
+            onPress={() => setRefundModalVisible(true)}
+            activeOpacity={0.8}
+            style={{
+              marginTop: 10,
+              alignSelf: 'flex-start',
+              backgroundColor: 'rgba(255, 255, 255, 0.22)',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 255, 255, 0.45)',
+              borderRadius: 999,
+              paddingVertical: 6,
+              paddingHorizontal: 14,
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+              ขอคืนเงิน / ถอนเงิน
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Amount Preset Section */}
@@ -515,6 +536,12 @@ export function HomeScreen({
           </View>
         </View>
       </Modal>
+
+      <RefundRequestModal
+        visible={refundModalVisible}
+        student={student}
+        onClose={() => setRefundModalVisible(false)}
+      />
     </View>
   );
 }

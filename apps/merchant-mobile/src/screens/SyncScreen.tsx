@@ -125,7 +125,7 @@ export function SyncScreen() {
         <CloudSyncIcon />
         <View style={styles.titleTextWrap}>
           <Text style={styles.title}>ซิงก์ข้อมูลออฟไลน์ (Offline Sync)</Text>
-          <Text style={styles.subtitle}>UC-05: ส่งรายการค้างชำระขึ้นคลาวด์</Text>
+          <Text style={styles.subtitle}>ส่งรายการค้างชำระขึ้นคลาวด์</Text>
         </View>
         <TouchableOpacity
           style={styles.infoIconBtn}
