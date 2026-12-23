@@ -78,7 +78,6 @@ export default function AdminDashboard({
     if (tabParam && validTabs.includes(tabParam)) {
       setActiveTabState(tabParam);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function setActiveTab(tab: ActiveTab) {
