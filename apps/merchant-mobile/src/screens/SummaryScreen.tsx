@@ -7,13 +7,16 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { merchantApi } from '../api/merchant-api';
+import { BankLogoBadge } from '../components/BankLogoBadge';
 import {
   MerchantWalletDailyItem,
   MerchantWalletLedgerItem,
@@ -97,6 +100,7 @@ export function SummaryScreen({
   recentPayments = [],
   isOffline = false,
 }: SummaryScreenProps) {
+  const insets = useSafeAreaInsets();
   const [infoVisible, setInfoVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -105,6 +109,7 @@ export function SummaryScreen({
   const [dailyItems, setDailyItems] = useState<MerchantWalletDailyItem[]>([]);
   const [allLedgerItems, setAllLedgerItems] = useState<MerchantWalletLedgerItem[]>([]);
   const [selectedDailyItem, setSelectedDailyItem] = useState<MerchantWalletDailyItem | null>(null);
+  const [historyPageVisible, setHistoryPageVisible] = useState(false);
   const [payoutModalVisible, setPayoutModalVisible] = useState(false);
   const [bankDropdownOpen, setBankDropdownOpen] = useState(false);
   const [draftBankName, setDraftBankName] = useState('');
@@ -215,34 +220,6 @@ export function SummaryScreen({
         />
       }
     >
-      {/* Page Title Card */}
-      <View style={styles.titleCard}>
-        <View style={styles.titleLeft}>
-          <TrendChartIcon />
-          <View style={styles.titleTextWrap}>
-            <Text style={styles.title}>สรุปยอดขายและบัญชีกลาง</Text>
-            <Text style={styles.subtitle}>
-              {isOffline
-                ? 'โหมดออฟไลน์ (ยอดเฉพาะในเครื่อง)'
-                : 'ซิงก์ข้อมูลจากระบบบัญชีกลางโรงเรียน'}
-            </Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.todayPill}
-          onPress={() => void loadWalletData(true)}
-          activeOpacity={0.75}
-          disabled={isOffline || loading || refreshing}
-        >
-          {loading || refreshing ? (
-            <ActivityIndicator size="small" color="#1E3A8A" />
-          ) : (
-            <Text style={styles.todayText}>{isOffline ? 'ออฟไลน์' : 'รีเฟรช'}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-
       {errorMsg ? (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>
@@ -358,15 +335,21 @@ export function SummaryScreen({
         <View style={styles.headerDivider} />
         {overview?.payoutAccount.accountNumber ? (
           <View style={styles.payoutBox}>
-            <Text style={styles.payoutBank}>
-              {overview.payoutAccount.bankName || 'ธนาคาร / พร้อมเพย์'}
-            </Text>
-            <Text style={styles.payoutAccNum}>{overview.payoutAccount.accountNumber}</Text>
-            {overview.payoutAccount.accountName ? (
-              <Text style={styles.payoutAccName}>
-                ชื่อบัญชี: {overview.payoutAccount.accountName}
+            <BankLogoBadge
+              bankName={overview.payoutAccount.bankName || ''}
+              size={42}
+            />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={styles.payoutBank}>
+                {overview.payoutAccount.bankName || 'ธนาคาร / พร้อมเพย์'}
               </Text>
-            ) : null}
+              <Text style={styles.payoutAccNum}>{overview.payoutAccount.accountNumber}</Text>
+              {overview.payoutAccount.accountName ? (
+                <Text style={styles.payoutAccName}>
+                  ชื่อบัญชี: {overview.payoutAccount.accountName}
+                </Text>
+              ) : null}
+            </View>
           </View>
         ) : (
           <Text style={styles.payoutEmpty}>
@@ -422,17 +405,20 @@ export function SummaryScreen({
                   justifyContent: 'space-between',
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: draftBankName ? '#0F172A' : '#94A3B8',
-                    fontWeight: draftBankName ? '600' : '400',
-                    flex: 1,
-                  }}
-                  numberOfLines={1}
-                >
-                  {draftBankName || 'เลือกธนาคารหรือพร้อมเพย์'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                  {draftBankName ? <BankLogoBadge bankName={draftBankName} size={22} /> : null}
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      color: draftBankName ? '#0F172A' : '#94A3B8',
+                      fontWeight: draftBankName ? '600' : '400',
+                      flex: 1,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {draftBankName || 'เลือกธนาคารหรือพร้อมเพย์'}
+                  </Text>
+                </View>
                 <Text style={{ fontSize: 12, color: '#64748B', marginLeft: 8 }}>▼</Text>
               </TouchableOpacity>
 
@@ -568,15 +554,19 @@ export function SummaryScreen({
                         justifyContent: 'space-between',
                       }}
                     >
-                      <Text
-                        style={{
-                          fontSize: 14,
-                          fontWeight: selected ? '700' : '500',
-                          color: selected ? '#1D4ED8' : '#0F172A',
-                        }}
-                      >
-                        {option}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                        <BankLogoBadge bankName={option} size={28} />
+                        <Text
+                          style={{
+                            fontSize: 14,
+                            fontWeight: selected ? '700' : '500',
+                            color: selected ? '#1D4ED8' : '#0F172A',
+                            flex: 1,
+                          }}
+                        >
+                          {option}
+                        </Text>
+                      </View>
                       {selected ? (
                         <Text style={{ fontSize: 14, color: '#1D4ED8', fontWeight: '800' }}>✓</Text>
                       ) : null}
@@ -589,11 +579,18 @@ export function SummaryScreen({
         </Modal>
       </View>
 
-      {/* Recent Central Ledger History Card */}
+      {/* Recent History Card */}
       <View style={styles.detailCard}>
         <View style={styles.detailHeader}>
-          <Text style={styles.detailTitle}>ประวัติรายการบัญชีกลางล่าสุด</Text>
-          <Text style={styles.historyCountText}>{dailyItems.length} รายการ</Text>
+          <Text style={styles.detailTitle}>ประวัติรายการล่าสุด</Text>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setHistoryPageVisible(true)}
+            style={styles.seeAllLink}
+          >
+            <Text style={styles.seeAllLinkText}>ดูทั้งหมด</Text>
+            <Text style={styles.seeAllChevron}>›</Text>
+          </TouchableOpacity>
         </View>
         <View style={styles.headerDivider} />
 
@@ -604,165 +601,281 @@ export function SummaryScreen({
               : 'ยังไม่มีประวัติรายการในบัญชีกลาง'}
           </Text>
         ) : (
-          <View style={styles.ledgerList}>
-            {dailyItems.map((item) => {
-              const isSale = item.entryType === 'DAILY_SALE';
-              const isWithdraw = item.entryType === 'WITHDRAW';
-              const badgeLabel = isSale
-                ? 'ยอดขายรายวัน'
-                : isWithdraw
-                  ? item.payoutMethod === 'BANK_TRANSFER'
-                    ? 'เบิกเงิน (โอนธนาคาร)'
-                    : 'เบิกเงิน (เงินสด)'
-                  : 'หักค่าเช่าล็อค';
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.ledgerRow}
-                  activeOpacity={isSale ? 0.7 : 1}
-                  disabled={!isSale}
-                  onPress={() => {
-                    if (isSale) setSelectedDailyItem(item);
-                  }}
-                >
-                  <View style={styles.ledgerLeft}>
-                    {!isSale && (
-                      <View
-                        style={[
-                          styles.ledgerBadge,
-                          isWithdraw ? styles.badgeWithdraw : styles.badgeRent,
-                        ]}
-                      >
-                        <Text
+          <>
+            <View style={styles.ledgerList}>
+              {dailyItems.slice(0, 4).map((item) => {
+                const isSale = item.entryType === 'DAILY_SALE';
+                const isWithdraw = item.entryType === 'WITHDRAW';
+                const badgeLabel = isSale
+                  ? 'ยอดขายรายวัน'
+                  : isWithdraw
+                    ? item.payoutMethod === 'BANK_TRANSFER'
+                      ? 'เบิกเงิน (โอนธนาคาร)'
+                      : 'เบิกเงิน (เงินสด)'
+                    : 'หักค่าเช่าล็อค';
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.ledgerRow}
+                    activeOpacity={isSale ? 0.7 : 1}
+                    disabled={!isSale}
+                    onPress={() => {
+                      if (isSale) setSelectedDailyItem(item);
+                    }}
+                  >
+                    <View style={styles.ledgerLeft}>
+                      {!isSale && (
+                        <View
                           style={[
-                            styles.ledgerBadgeText,
-                            isWithdraw ? styles.badgeWithdrawText : styles.badgeRentText,
+                            styles.ledgerBadge,
+                            isWithdraw ? styles.badgeWithdraw : styles.badgeRent,
                           ]}
                         >
-                          {badgeLabel}
-                        </Text>
-                      </View>
-                    )}
-                    <Text style={styles.ledgerNote} numberOfLines={1}>
-                      {item.note || '-'}
-                    </Text>
-                    <Text style={styles.ledgerDate}>{formatDateTime(item.createdAt)}</Text>
-                  </View>
+                          <Text
+                            style={[
+                              styles.ledgerBadgeText,
+                              isWithdraw ? styles.badgeWithdrawText : styles.badgeRentText,
+                            ]}
+                          >
+                            {badgeLabel}
+                          </Text>
+                        </View>
+                      )}
+                      <Text style={styles.ledgerNote} numberOfLines={1}>
+                        {item.note || '-'}
+                      </Text>
+                      <Text style={styles.ledgerDate}>{formatDateTime(item.createdAt)}</Text>
+                    </View>
 
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text
-                      style={[
-                        styles.ledgerAmount,
-                        isSale ? styles.amountPositive : styles.amountNegative,
-                      ]}
-                    >
-                      {isSale ? '+' : '-'}฿{formatMoney(item.amount)}
-                    </Text>
-                    {isSale ? (
-                      <Text style={{ fontSize: 18, color: '#94A3B8', fontWeight: '600' }}>›</Text>
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text
+                        style={[
+                          styles.ledgerAmount,
+                          isSale ? styles.amountPositive : styles.amountNegative,
+                        ]}
+                      >
+                        {isSale ? '+' : '-'}฿{formatMoney(item.amount)}
+                      </Text>
+                      {isSale ? (
+                        <Text style={{ fontSize: 18, color: '#94A3B8', fontWeight: '600' }}>›</Text>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TouchableOpacity
+              style={styles.viewAllHistoryBtn}
+              activeOpacity={0.75}
+              onPress={() => setHistoryPageVisible(true)}
+            >
+              <Text style={styles.viewAllHistoryText}>ดูประวัติทั้งหมด</Text>
+              <Text style={styles.viewAllHistoryChevron}>›</Text>
+            </TouchableOpacity>
+          </>
         )}
       </View>
 
-      {/* Daily Sales Detail Modal */}
+      {/* Full History Page */}
       <Modal
-        visible={selectedDailyItem !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelectedDailyItem(null)}
+        visible={historyPageVisible}
+        animationType="none"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setHistoryPageVisible(false)}
       >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(15, 23, 42, 0.45)',
-            justifyContent: 'center',
-            padding: 18,
-          }}
-        >
+        <View style={styles.fullPage}>
+          <StatusBar barStyle="dark-content" />
           <View
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: 18,
-              padding: 18,
-              maxHeight: '80%',
-            }}
+            style={[
+              styles.fullPageHeader,
+              { paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 14) + 8 : 14 },
+            ]}
           >
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 10,
-              }}
+            <TouchableOpacity
+              onPress={() => setHistoryPageVisible(false)}
+              style={styles.fullPageBackBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.75}
+              accessibilityLabel="ย้อนกลับ"
             >
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A' }}>
-                  {selectedDailyItem?.note || 'รายละเอียดยอดขายรายวัน'}
-                </Text>
-                {selectedDailyItem ? (
-                  <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                    รวม +฿{formatMoney(selectedDailyItem.amount)} •{' '}
-                    {formatDateTime(selectedDailyItem.createdAt)}
-                  </Text>
-                ) : null}
-              </View>
-              <TouchableOpacity
-                onPress={() => setSelectedDailyItem(null)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Text style={{ fontSize: 18, color: '#64748B', fontWeight: '700' }}>✕</Text>
-              </TouchableOpacity>
+              <Text style={styles.fullPageBackText}>←</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.fullPageTitle}>ประวัติรายการทั้งหมด</Text>
+              <Text style={styles.fullPageSubtitle}>ทั้งหมด {dailyItems.length} รายการ</Text>
             </View>
+          </View>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {(() => {
-                if (!selectedDailyItem) return null;
-                const targetDay = new Date(selectedDailyItem.createdAt).toDateString();
-                const daySales = allLedgerItems.filter(
-                  (tx) =>
-                    tx.entryType === 'SALE' &&
-                    new Date(tx.createdAt).toDateString() === targetDay,
-                );
-                if (daySales.length === 0) {
-                  return (
-                    <Text style={{ color: '#64748B', textAlign: 'center', paddingVertical: 20 }}>
-                      ไม่พบรายการย่อยของวันนี้
-                    </Text>
-                  );
-                }
-                return daySales.map((tx) => (
-                  <View
-                    key={tx.id}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      paddingVertical: 10,
-                      borderBottomWidth: 1,
-                      borderBottomColor: '#F1F5F9',
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: Math.max(insets.bottom, 20) + 16,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
+            {dailyItems.length === 0 ? (
+              <Text style={styles.payoutEmpty}>
+                {isOffline
+                  ? 'ไม่แสดงประวัติบัญชีกลางขณะออฟไลน์'
+                  : 'ยังไม่มีประวัติรายการในบัญชีกลาง'}
+              </Text>
+            ) : (
+              dailyItems.map((item) => {
+                const isSale = item.entryType === 'DAILY_SALE';
+                const isWithdraw = item.entryType === 'WITHDRAW';
+                const badgeLabel = isSale
+                  ? 'ยอดขายรายวัน'
+                  : isWithdraw
+                    ? item.payoutMethod === 'BANK_TRANSFER'
+                      ? 'เบิกเงิน (โอนธนาคาร)'
+                      : 'เบิกเงิน (เงินสด)'
+                    : 'หักค่าเช่าล็อค';
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.ledgerRow}
+                    activeOpacity={isSale ? 0.7 : 1}
+                    disabled={!isSale}
+                    onPress={() => {
+                      if (isSale) setSelectedDailyItem(item);
                     }}
                   >
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>
-                        {(tx.note || 'รายการขาย').replace(/\s*\(ONLINE\)/gi, '')}
+                    <View style={styles.ledgerLeft}>
+                      {!isSale && (
+                        <View
+                          style={[
+                            styles.ledgerBadge,
+                            isWithdraw ? styles.badgeWithdraw : styles.badgeRent,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.ledgerBadgeText,
+                              isWithdraw ? styles.badgeWithdrawText : styles.badgeRentText,
+                            ]}
+                          >
+                            {badgeLabel}
+                          </Text>
+                        </View>
+                      )}
+                      <Text style={styles.ledgerNote} numberOfLines={1}>
+                        {item.note || '-'}
                       </Text>
-                      <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                        {formatDateTime(tx.createdAt)}
-                      </Text>
+                      <Text style={styles.ledgerDate}>{formatDateTime(item.createdAt)}</Text>
                     </View>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#16A34A' }}>
-                      +฿{formatMoney(tx.amount)}
+
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text
+                        style={[
+                          styles.ledgerAmount,
+                          isSale ? styles.amountPositive : styles.amountNegative,
+                        ]}
+                      >
+                        {isSale ? '+' : '-'}฿{formatMoney(item.amount)}
+                      </Text>
+                      {isSale ? (
+                        <Text style={{ fontSize: 18, color: '#94A3B8', fontWeight: '600' }}>›</Text>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Daily Sales Detail Page (Full Screen) */}
+      <Modal
+        visible={selectedDailyItem !== null}
+        animationType="none"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setSelectedDailyItem(null)}
+      >
+        <View style={styles.fullPage}>
+          <StatusBar barStyle="dark-content" />
+          <View
+            style={[
+              styles.fullPageHeader,
+              { paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 14) + 8 : 14 },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={() => setSelectedDailyItem(null)}
+              style={styles.fullPageBackBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.75}
+              accessibilityLabel="ย้อนกลับ"
+            >
+              <Text style={styles.fullPageBackText}>←</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.fullPageTitle} numberOfLines={1}>
+                {selectedDailyItem?.note || 'รายละเอียดยอดขายรายวัน'}
+              </Text>
+              {selectedDailyItem ? (
+                <Text style={styles.fullPageSubtitle}>
+                  รวม +฿{formatMoney(selectedDailyItem.amount)} •{' '}
+                  {formatDateTime(selectedDailyItem.createdAt)}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: Math.max(insets.bottom, 20) + 16,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
+            {(() => {
+              if (!selectedDailyItem) return null;
+              const targetDay = new Date(selectedDailyItem.createdAt).toDateString();
+              const daySales = allLedgerItems.filter(
+                (tx) =>
+                  tx.entryType === 'SALE' &&
+                  new Date(tx.createdAt).toDateString() === targetDay,
+              );
+              if (daySales.length === 0) {
+                return (
+                  <Text style={{ color: '#64748B', textAlign: 'center', paddingVertical: 28 }}>
+                    ไม่พบรายการย่อยของวันนี้
+                  </Text>
+                );
+              }
+              return daySales.map((tx) => (
+                <View
+                  key={tx.id}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingVertical: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: '#F1F5F9',
+                  }}
+                >
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>
+                      {(tx.note || 'รายการขาย').replace(/\s*\(ONLINE\)/gi, '')}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                      {formatDateTime(tx.createdAt)}
                     </Text>
                   </View>
-                ));
-              })()}
-            </ScrollView>
-          </View>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#16A34A' }}>
+                    +฿{formatMoney(tx.amount)}
+                  </Text>
+                </View>
+              ));
+            })()}
+          </ScrollView>
         </View>
       </Modal>
 
@@ -1183,7 +1296,9 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    gap: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   payoutBank: {
     fontSize: 13,
@@ -1210,6 +1325,81 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#64748B',
     fontWeight: '600',
+  },
+  seeAllLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  seeAllLinkText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#1D4ED8',
+  },
+  seeAllChevron: {
+    fontSize: 18,
+    lineHeight: 19,
+    fontWeight: '600',
+    color: '#1D4ED8',
+  },
+  viewAllHistoryBtn: {
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingVertical: 11,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  viewAllHistoryText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#1E3A8A',
+  },
+  viewAllHistoryChevron: {
+    fontSize: 17,
+    lineHeight: 18,
+    fontWeight: '600',
+    color: '#1E3A8A',
+  },
+  fullPage: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  fullPageHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  fullPageBackBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
+  fullPageBackText: {
+    color: '#13429D',
+    fontWeight: '700',
+    fontSize: 24,
+    lineHeight: 26,
+  },
+  fullPageTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  fullPageSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
   },
   ledgerList: {
     gap: 8,

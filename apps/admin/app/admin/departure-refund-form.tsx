@@ -116,6 +116,7 @@ export default function DepartureRefundForm({
   const [requests, setRequests] = useState<RefundRequestItem[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [requestStatusFilter, setRequestStatusFilter] = useState<RequestStatusFilter>('all');
+  const [requestFilterOpen, setRequestFilterOpen] = useState(false);
   const [requestMessage, setRequestMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -505,18 +506,26 @@ export default function DepartureRefundForm({
         </div>
       </div>
 
-      {/* Mode Switcher Tabs */}
+      {/* Mode Switcher Tabs + Requests Filter Dropdown */}
       <div
         style={{
-          display: 'inline-flex',
-          alignSelf: 'flex-start',
-          background: '#e2e8f0',
-          padding: '0.28rem',
-          borderRadius: '12px',
-          gap: '0.25rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '0.75rem',
           flexWrap: 'wrap',
         }}
       >
+        <div
+          style={{
+            display: 'inline-flex',
+            background: '#e2e8f0',
+            padding: '0.28rem',
+            borderRadius: '12px',
+            gap: '0.25rem',
+            flexWrap: 'wrap',
+          }}
+        >
         <button
           type="button"
           onClick={() => {
@@ -599,72 +608,10 @@ export default function DepartureRefundForm({
         >
           จบการศึกษา (ม.3 / ม.6)
         </button>
-      </div>
-
-      {loadError && (
-        <div
-          role="alert"
-          style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            borderRadius: '12px',
-            padding: '0.75rem 1rem',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-          }}
-        >
-          {loadError}
         </div>
-      )}
 
-      {mode === 'requests' ? (
-        /* TAB 0: Parent Refund Requests Queue */
-        <section
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            padding: '1.25rem 1.35rem',
-            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.9rem',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
-            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-              {(
-                [
-                  { key: 'all', label: `ทั้งหมด (${requests.length})` },
-                  { key: 'PENDING', label: `รออนุมัติ (${pendingCount})` },
-                  { key: 'APPROVED', label: `อนุมัติแล้ว (${requests.filter((r) => r.status === 'APPROVED').length})` },
-                  { key: 'REJECTED', label: `ปฏิเสธ (${requests.filter((r) => r.status === 'REJECTED').length})` },
-                ] as Array<{ key: RequestStatusFilter; label: string }>
-              ).map((pill) => {
-                const active = requestStatusFilter === pill.key;
-                return (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    onClick={() => setRequestStatusFilter(pill.key)}
-                    style={{
-                      padding: '0.32rem 0.78rem',
-                      borderRadius: '9999px',
-                      border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                      background: active ? '#eff6ff' : '#f8fafc',
-                      color: active ? '#1d4ed8' : '#475569',
-                      fontSize: '0.78rem',
-                      fontWeight: active ? 700 : 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
-
+        {mode === 'requests' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
             <button
               type="button"
               disabled={visibleRequests.length === 0}
@@ -716,30 +663,166 @@ export default function DepartureRefundForm({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                padding: '0.38rem 0.85rem',
-                borderRadius: '9px',
+                padding: '0.5rem 0.9rem',
+                borderRadius: '10px',
                 border: '1px solid #a7f3d0',
                 background: visibleRequests.length === 0 ? '#f1f5f9' : '#ecfdf5',
                 color: visibleRequests.length === 0 ? '#94a3b8' : '#047857',
-                fontSize: '0.78rem',
+                fontSize: '0.84rem',
                 fontWeight: 700,
                 cursor: visibleRequests.length === 0 ? 'not-allowed' : 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
               <ExcelIcon />
               <span>Export Excel</span>
             </button>
-          </div>
 
-          {requestMessage && (
+            <div style={{ position: 'relative' }}>
+              {requestFilterOpen && (
+                <div
+                  onClick={() => setRequestFilterOpen(false)}
+                  style={{ position: 'fixed', inset: 0, zIndex: 20 }}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setRequestFilterOpen((prev) => !prev)}
+                style={{
+                  position: 'relative',
+                  zIndex: 21,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.5rem 0.95rem',
+                  borderRadius: '10px',
+                  border: requestStatusFilter !== 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                  background: requestStatusFilter !== 'all' ? '#eff6ff' : '#ffffff',
+                  color: requestStatusFilter !== 'all' ? '#1d4ed8' : '#334155',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                <span>
+                  {requestStatusFilter === 'all'
+                    ? `ตัวกรอง (${requests.length})`
+                    : requestStatusFilter === 'PENDING'
+                      ? `รออนุมัติ (${pendingCount})`
+                      : requestStatusFilter === 'APPROVED'
+                        ? `อนุมัติแล้ว (${requests.filter((r) => r.status === 'APPROVED').length})`
+                        : `ปฏิเสธ (${requests.filter((r) => r.status === 'REJECTED').length})`}
+                </span>
+                <span style={{ fontSize: '0.72rem' }}>▾</span>
+              </button>
+
+              {requestFilterOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    zIndex: 30,
+                    minWidth: '175px',
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '12px',
+                    boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+                    padding: '0.35rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.15rem',
+                  }}
+                >
+                  {(
+                    [
+                      { key: 'all', label: `ทั้งหมด (${requests.length})` },
+                      { key: 'PENDING', label: `รออนุมัติ (${pendingCount})` },
+                      {
+                        key: 'APPROVED',
+                        label: `อนุมัติแล้ว (${requests.filter((r) => r.status === 'APPROVED').length})`,
+                      },
+                      {
+                        key: 'REJECTED',
+                        label: `ปฏิเสธ (${requests.filter((r) => r.status === 'REJECTED').length})`,
+                      },
+                    ] as Array<{ key: RequestStatusFilter; label: string }>
+                  ).map((opt) => {
+                    const active = requestStatusFilter === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setRequestStatusFilter(opt.key);
+                          setRequestFilterOpen(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.5rem 0.72rem',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#eff6ff' : 'transparent',
+                          color: active ? '#1d4ed8' : '#334155',
+                          fontSize: '0.84rem',
+                          fontWeight: active ? 700 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        {active && <span>✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          style={{
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#b91c1c',
+            borderRadius: '12px',
+            padding: '0.75rem 1rem',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+          }}
+        >
+          {loadError}
+        </div>
+      )}
+
+      {mode === 'requests' ? (
+        /* TAB 0: Parent Refund Requests Queue */
+        <section
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.9rem',
+          }}
+        >
+          {requestMessage?.type === 'error' && (
             <div
-              role={requestMessage.type === 'error' ? 'alert' : 'status'}
+              role="alert"
               style={{
                 padding: '0.75rem 0.9rem',
                 borderRadius: '10px',
-                background: requestMessage.type === 'success' ? '#ecfdf5' : '#fef2f2',
-                color: requestMessage.type === 'success' ? '#065f46' : '#991b1b',
-                border: `1px solid ${requestMessage.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
+                background: '#fef2f2',
+                color: '#991b1b',
+                border: '1px solid #fecaca',
                 fontSize: '0.83rem',
                 fontWeight: 600,
               }}
@@ -767,145 +850,216 @@ export default function DepartureRefundForm({
               ยังไม่มีคำขอคืนเงินในหมวดนี้
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-              {visibleRequests.map((item) => {
-                const isPending = item.status === 'PENDING';
-                const isWithdraw = item.requestType === 'WITHDRAW';
-                return (
-                  <div
-                    key={item.id}
+            <div
+              style={{
+                borderRadius: '16px',
+                border: '1px solid #e2e8f0',
+                background: '#ffffff',
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
+                overflowX: 'auto',
+              }}
+            >
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  minWidth: '780px',
+                }}
+              >
+                <thead>
+                  <tr
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '1rem',
-                      padding: '0.95rem 1.1rem',
-                      borderRadius: '12px',
-                      border: isPending ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
-                      background: isPending ? '#f8fbff' : '#ffffff',
+                      background: '#f8fafc',
+                      borderBottom: '1px solid #e2e8f0',
                     }}
                   >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', minWidth: '240px', flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>
-                          #{item.id} • {item.studentName ?? `Student #${item.studentId}`}
-                        </strong>
-                        {item.classroom && (
-                          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569' }}>
-                            ({item.classroom})
+                    <th style={{ padding: '0.85rem 1.1rem', textAlign: 'left', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      ID / นักเรียน
+                    </th>
+                    <th style={{ padding: '0.85rem 0.9rem', textAlign: 'left', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      ประเภท
+                    </th>
+                    <th style={{ padding: '0.85rem 0.9rem', textAlign: 'left', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      ผู้ยื่น &amp; บัญชีรับเงิน
+                    </th>
+                    <th style={{ padding: '0.85rem 0.9rem', textAlign: 'left', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      หมายเหตุ
+                    </th>
+                    <th style={{ padding: '0.85rem 0.9rem', textAlign: 'left', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      สถานะ
+                    </th>
+                    <th style={{ padding: '0.85rem 0.9rem', textAlign: 'right', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      ยอดที่ขอคืน
+                    </th>
+                    <th style={{ padding: '0.85rem 1.1rem', textAlign: 'right', fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
+                      จัดการ
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRequests.map((item, idx) => {
+                    const isPending = item.status === 'PENDING';
+                    const isApproved = item.status === 'APPROVED';
+                    const isWithdraw = item.requestType === 'WITHDRAW';
+                    const amountNum = Number(item.amount);
+                    const formattedAmount = Number.isFinite(amountNum)
+                      ? amountNum.toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })
+                      : item.amount;
+                    const compactBankInfo = item.bankInfo
+                      ? item.bankInfo.replace(/^.*?\(([A-Za-z]+)\)\s*/, '$1 ')
+                      : '-';
+
+                    return (
+                      <tr
+                        key={item.id}
+                        style={{
+                          borderBottom: idx === visibleRequests.length - 1 ? 'none' : '1px solid #f1f5f9',
+                          background: isPending ? '#f8fbff' : '#ffffff',
+                        }}
+                      >
+                        {/* ID / นักเรียน */}
+                        <td style={{ padding: '0.95rem 1.1rem', verticalAlign: 'middle' }}>
+                          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                            #{item.id} • {item.studentName ?? `Student #${item.studentId}`}
+                          </div>
+                          {item.classroom && (
+                            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.15rem' }}>
+                              ({item.classroom})
+                            </div>
+                          )}
+                        </td>
+
+                        {/* ประเภท */}
+                        <td style={{ padding: '0.95rem 0.9rem', verticalAlign: 'middle' }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              padding: '0.24rem 0.7rem',
+                              borderRadius: '9999px',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              whiteSpace: 'nowrap',
+                              background: isWithdraw ? '#dbeafe' : '#fef3c7',
+                              color: isWithdraw ? '#1d4ed8' : '#b45309',
+                            }}
+                          >
+                            {isWithdraw ? 'ถอนชั่วคราว' : 'ย้ายออก / ปิดบัตรถาวร'}
                           </span>
-                        )}
-                        <span
-                          style={{
-                            padding: '0.12rem 0.55rem',
-                            borderRadius: '9999px',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            background: isWithdraw ? '#dbeafe' : '#fef3c7',
-                            color: isWithdraw ? '#1d4ed8' : '#b45309',
-                          }}
-                        >
-                          {isWithdraw ? 'ถอนชั่วคราว (ไม่ปิดบัตร)' : 'ย้ายออก / ปิดบัตรถาวร'}
-                        </span>
-                        <StatusBadge
-                          label={
-                            item.status === 'PENDING'
-                              ? 'รออนุมัติ'
-                              : item.status === 'APPROVED'
-                                ? 'อนุมัติแล้ว'
-                                : 'ปฏิเสธ'
-                          }
-                          tone={
-                            item.status === 'PENDING'
-                              ? 'amber'
-                              : item.status === 'APPROVED'
-                                ? 'green'
-                                : 'slate'
-                          }
-                        />
-                      </div>
+                        </td>
 
-                      <div style={{ fontSize: '0.78rem', color: '#475569' }}>
-                        ผู้ยื่นคำขอ: {item.parentName ?? '-'}
-                        {item.parentPhone ? ` (${item.parentPhone})` : ''} • รับเงิน:{' '}
-                        {item.payoutMethod === 'BANK_TRANSFER'
-                          ? `โอนธนาคาร (${item.bankInfo ?? '-'})`
-                          : 'เงินสดที่โรงเรียน'}
-                      </div>
+                        {/* ผู้ยื่น & บัญชีรับเงิน */}
+                        <td style={{ padding: '0.95rem 0.9rem', verticalAlign: 'middle' }}>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                            ผู้ยื่น: {item.parentName ?? '-'}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.15rem' }}>
+                            {item.payoutMethod === 'BANK_TRANSFER'
+                              ? compactBankInfo
+                              : 'รับเงินสดที่โรงเรียน'}
+                          </div>
+                        </td>
 
-                      {item.reason && (
-                        <div
-                          style={{
-                            marginTop: '0.25rem',
-                            padding: '0.45rem 0.7rem',
-                            borderRadius: '8px',
-                            background: '#fffbeb',
-                            border: '1px solid #fde68a',
-                            fontSize: '0.78rem',
-                            color: '#92400e',
-                          }}
-                        >
-                          <strong>หมายเหตุจากผู้ปกครอง:</strong> {item.reason}
-                        </div>
-                      )}
-                      {item.adminNote && (
-                        <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                          หมายเหตุแอดมิน: {item.adminNote}
-                        </div>
-                      )}
-                    </div>
+                        {/* หมายเหตุ */}
+                        <td style={{ padding: '0.95rem 0.9rem', verticalAlign: 'middle', fontSize: '0.84rem', color: '#0f172a' }}>
+                          <div>{item.reason || '-'}</div>
+                          {item.adminNote && (
+                            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>
+                              แอดมิน: {item.adminNote}
+                            </div>
+                          )}
+                        </td>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>ยอดที่ขอคืน</div>
-                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
-                          ฿{item.amount}
-                        </div>
-                      </div>
-
-                      {isPending && (
-                        <div style={{ display: 'flex', gap: '0.45rem' }}>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleApproveRequest(item)}
+                        {/* สถานะ */}
+                        <td style={{ padding: '0.95rem 0.9rem', verticalAlign: 'middle' }}>
+                          <span
                             style={{
-                              padding: '0.52rem 1rem',
-                              borderRadius: '9px',
-                              border: 'none',
-                              background: '#059669',
-                              color: '#ffffff',
-                              fontSize: '0.82rem',
+                              display: 'inline-block',
+                              padding: '0.24rem 0.75rem',
+                              borderRadius: '9999px',
+                              fontSize: '0.76rem',
                               fontWeight: 700,
-                              cursor: busy ? 'not-allowed' : 'pointer',
+                              whiteSpace: 'nowrap',
+                              background: isPending ? '#fef3c7' : isApproved ? '#dcfce7' : '#fee2e2',
+                              color: isPending ? '#b45309' : isApproved ? '#15803d' : '#dc2626',
                             }}
                           >
-                            อนุมัติ
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleRejectRequest(item)}
-                            style={{
-                              padding: '0.52rem 0.9rem',
-                              borderRadius: '9px',
-                              border: 'none',
-                              background: '#dc2626',
-                              color: '#ffffff',
-                              fontSize: '0.82rem',
-                              fontWeight: 700,
-                              cursor: busy ? 'not-allowed' : 'pointer',
-                            }}
-                          >
-                            ปฏิเสธ
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+                            {isPending ? 'รออนุมัติ' : isApproved ? 'อนุมัติแล้ว' : 'ปฏิเสธ'}
+                          </span>
+                        </td>
+
+                        {/* ยอดที่ขอคืน */}
+                        <td
+                          style={{
+                            padding: '0.95rem 0.9rem',
+                            verticalAlign: 'middle',
+                            textAlign: 'right',
+                            fontSize: '0.95rem',
+                            fontWeight: 800,
+                            color: '#0f172a',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          ฿{formattedAmount}
+                        </td>
+
+                        {/* จัดการ */}
+                        <td
+                          style={{
+                            padding: '0.95rem 1.1rem',
+                            verticalAlign: 'middle',
+                            textAlign: 'right',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {isPending ? (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleApproveRequest(item)}
+                                style={{
+                                  padding: '0.35rem 0.8rem',
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  background: '#059669',
+                                  color: '#ffffff',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  cursor: busy ? 'not-allowed' : 'pointer',
+                                }}
+                              >
+                                อนุมัติ
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleRejectRequest(item)}
+                                style={{
+                                  padding: '0.35rem 0.8rem',
+                                  borderRadius: '8px',
+                                  border: '1px solid #dc2626',
+                                  background: '#ffffff',
+                                  color: '#dc2626',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  cursor: busy ? 'not-allowed' : 'pointer',
+                                }}
+                              >
+                                ปฏิเสธ
+                              </button>
+                            </div>
+                          ) : (
+                            <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
@@ -1391,34 +1545,61 @@ export default function DepartureRefundForm({
                   <ExcelIcon />
                   <span>Export Excel</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={selectAllEligibleVisible}
-                  disabled={eligibleVisibleGradStudents.length === 0}
+              </div>
+            </div>
+
+            {/* Classroom filter dropdown + select all row */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.6rem',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>
+                  เลือกห้อง:
+                </span>
+                <select
+                  value={roomFilter}
+                  onChange={(e) => setRoomFilter(e.target.value)}
                   style={{
-                    padding: '0.38rem 0.78rem',
+                    padding: '0.4rem 0.8rem',
                     borderRadius: '8px',
-                    border: '1px solid #bfdbfe',
-                    background: '#eff6ff',
-                    color: '#1d4ed8',
-                    fontSize: '0.78rem',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '0.82rem',
                     fontWeight: 600,
-                    cursor: eligibleVisibleGradStudents.length === 0 ? 'not-allowed' : 'pointer',
+                    cursor: 'pointer',
                   }}
                 >
-                  เลือกทั้งห้องที่ยังไม่ย้ายออก
-                </button>
+                  <option value="all">ทุกห้อง ({gradStudentsInGrade.length})</option>
+                  {classroomsInGrade.map((room) => {
+                    const count = gradStudentsInGrade.filter((s) => s.classroom === room).length;
+                    return (
+                      <option key={room} value={room}>
+                        {room} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 {selectedBatchIds.size > 0 && (
                   <button
                     type="button"
                     onClick={clearBatchSelection}
                     style={{
-                      padding: '0.38rem 0.78rem',
+                      padding: '0.4rem 0.8rem',
                       borderRadius: '8px',
                       border: '1px solid #cbd5e1',
                       background: '#ffffff',
                       color: '#475569',
-                      fontSize: '0.78rem',
+                      fontSize: '0.8rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -1426,72 +1607,28 @@ export default function DepartureRefundForm({
                     ล้างที่เลือก
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={selectAllEligibleVisible}
+                  disabled={eligibleVisibleGradStudents.length === 0}
+                  style={{
+                    padding: '0.42rem 0.9rem',
+                    borderRadius: '8px',
+                    border: '1px solid #bfdbfe',
+                    background: '#eff6ff',
+                    color: '#1d4ed8',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: eligibleVisibleGradStudents.length === 0 ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  เลือกทั้งห้องที่ยังไม่ย้ายออก
+                </button>
               </div>
             </div>
 
-            {/* Classroom filter pills */}
-            {classroomsInGrade.length > 0 && (
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.78rem', color: '#64748b', marginRight: '0.2rem' }}>
-                  กรองห้อง:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setRoomFilter('all')}
-                  style={{
-                    padding: '0.26rem 0.7rem',
-                    borderRadius: '9999px',
-                    border: roomFilter === 'all' ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                    background: roomFilter === 'all' ? '#eff6ff' : '#f8fafc',
-                    color: roomFilter === 'all' ? '#1d4ed8' : '#475569',
-                    fontSize: '0.76rem',
-                    fontWeight: roomFilter === 'all' ? 700 : 500,
-                    cursor: 'pointer',
-                  }}
-                >
-                  ทุกห้อง ({gradStudentsInGrade.length})
-                </button>
-                {classroomsInGrade.map((room) => {
-                  const active = roomFilter === room;
-                  const count = gradStudentsInGrade.filter((s) => s.classroom === room).length;
-                  return (
-                    <button
-                      key={room}
-                      type="button"
-                      onClick={() => setRoomFilter(room)}
-                      style={{
-                        padding: '0.26rem 0.7rem',
-                        borderRadius: '9999px',
-                        border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                        background: active ? '#eff6ff' : '#f8fafc',
-                        color: active ? '#1d4ed8' : '#475569',
-                        fontSize: '0.76rem',
-                        fontWeight: active ? 700 : 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {room} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* M.3 note */}
-            {gradGrade === 'M3' ? (
-              <div
-                style={{
-                  background: '#fffbeb',
-                  border: '1px solid #fde68a',
-                  borderRadius: '10px',
-                  padding: '0.6rem 0.85rem',
-                  fontSize: '0.78rem',
-                  color: '#92400e',
-                }}
-              >
-                <strong>หมายเหตุสำหรับ ม.3:</strong> นักเรียน ม.3 ที่เรียนต่อ ม.4 ในโรงเรียนเดิมสามารถใช้บัตรและยอดเงินเดิมต่อได้ กรุณาติ๊กเลือกเฉพาะนักเรียนที่<strong>ไม่เรียนต่อ</strong>เท่านั้น
-              </div>
-            ) : (
+            {/* M.6 note */}
+            {gradGrade !== 'M3' && (
               <div
                 style={{
                   background: '#eff6ff',
@@ -1516,12 +1653,28 @@ export default function DepartureRefundForm({
                   padding: '0.55rem 0.85rem',
                   background: '#f8fafc',
                   borderBottom: '1px solid #e2e8f0',
+                  alignItems: 'center',
                   fontSize: '0.75rem',
                   fontWeight: 700,
                   color: '#475569',
                 }}
               >
-                <span />
+                <input
+                  type="checkbox"
+                  checked={
+                    eligibleVisibleGradStudents.length > 0 &&
+                    eligibleVisibleGradStudents.every((s) => selectedBatchIds.has(s.id))
+                  }
+                  disabled={eligibleVisibleGradStudents.length === 0}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      selectAllEligibleVisible();
+                    } else {
+                      clearBatchSelection();
+                    }
+                  }}
+                  style={{ width: '16px', height: '16px', cursor: 'pointer', margin: 0 }}
+                />
                 <span>ID</span>
                 <span>นักเรียน</span>
                 <span>ห้อง</span>

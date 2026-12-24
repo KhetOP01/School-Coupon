@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { parentApi } from '../api/parent-api';
+import { BankLogoBadge } from '../components/BankLogoBadge';
 import { HeaderRightActions } from '../components/HeaderRightActions';
 import { RefundRequestModal } from '../components/RefundRequestModal';
 import { StudentProfile } from '../types';
@@ -305,20 +306,25 @@ export function CardSecurityScreen({
                   borderColor: '#E2E8F0',
                   borderRadius: 14,
                   padding: 14,
-                  gap: 6,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
                 }}
               >
-                <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E40AF' }}>
-                  {savedAccount.bankName}
-                </Text>
-                <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A', letterSpacing: 0.4 }}>
-                  {savedAccount.accountNumber}
-                </Text>
-                {savedAccount.accountName ? (
-                  <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>
-                    ชื่อบัญชี: {savedAccount.accountName}
+                <BankLogoBadge bankName={savedAccount.bankName} size={44} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E40AF' }}>
+                    {savedAccount.bankName}
                   </Text>
-                ) : null}
+                  <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A', letterSpacing: 0.4 }}>
+                    {savedAccount.accountNumber}
+                  </Text>
+                  {savedAccount.accountName ? (
+                    <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>
+                      ชื่อบัญชี: {savedAccount.accountName}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
 
               <TouchableOpacity
@@ -358,17 +364,20 @@ export function CardSecurityScreen({
                   justifyContent: 'space-between',
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 14,
-                    color: bankName ? '#0F172A' : '#94A3B8',
-                    fontWeight: bankName ? '600' : '400',
-                    flex: 1,
-                  }}
-                  numberOfLines={1}
-                >
-                  {bankName || 'เลือกธนาคารหรือพร้อมเพย์'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                  {bankName ? <BankLogoBadge bankName={bankName} size={22} /> : null}
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      color: bankName ? '#0F172A' : '#94A3B8',
+                      fontWeight: bankName ? '600' : '400',
+                      flex: 1,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {bankName || 'เลือกธนาคารหรือพร้อมเพย์'}
+                  </Text>
+                </View>
                 <Text style={{ fontSize: 12, color: '#64748B', marginLeft: 8 }}>▼</Text>
               </TouchableOpacity>
 
@@ -534,15 +543,19 @@ export function CardSecurityScreen({
                       justifyContent: 'space-between',
                     }}
                   >
-                    <Text
-                      style={{
-                        fontSize: 14,
-                        fontWeight: selected ? '700' : '500',
-                        color: selected ? '#1D4ED8' : '#0F172A',
-                      }}
-                    >
-                      {option}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <BankLogoBadge bankName={option} size={28} />
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          fontWeight: selected ? '700' : '500',
+                          color: selected ? '#1D4ED8' : '#0F172A',
+                          flex: 1,
+                        }}
+                      >
+                        {option}
+                      </Text>
+                    </View>
                     {selected ? (
                       <Text style={{ fontSize: 14, color: '#1D4ED8', fontWeight: '800' }}>✓</Text>
                     ) : null}

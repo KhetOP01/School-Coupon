@@ -47,6 +47,7 @@ export default function CardManagementForm({
   const [merchantId, setMerchantId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -376,73 +377,154 @@ export default function CardManagementForm({
                 ร้านค้า ({merchants.length})
               </button>
             </div>
-
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-              {(
-                [
-                  { key: 'all', label: 'ทั้งหมด' },
-                  { key: 'active', label: 'Active' },
-                  { key: 'suspended', label: 'Suspended' },
-                  { key: 'deactivated', label: targetMode === 'student' ? 'Deactivated' : 'Inactive' },
-                ] as Array<{ key: StatusFilter; label: string }>
-              ).map((pill) => {
-                const active = statusFilter === pill.key;
-                return (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    onClick={() => setStatusFilter(pill.key)}
-                    style={{
-                      padding: '0.32rem 0.72rem',
-                      borderRadius: '9999px',
-                      border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                      background: active ? '#eff6ff' : '#f8fafc',
-                      color: active ? '#1d4ed8' : '#475569',
-                      fontSize: '0.78rem',
-                      fontWeight: active ? 700 : 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderRadius: '10px',
-              paddingLeft: '0.8rem',
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                targetMode === 'student'
-                  ? 'ค้นหา Card ID, รหัสนักเรียน, ชื่อ-นามสกุล หรือ RFID UID...'
-                  : 'ค้นหา Merchant ID, รหัสร้าน (M-001), ชื่อร้าน หรือล็อค...'
-              }
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <div
               style={{
                 flex: 1,
-                padding: '0.62rem 0.7rem',
-                border: 'none',
-                outline: 'none',
-                background: 'transparent',
-                fontSize: '0.88rem',
-                color: '#0f172a',
+                minWidth: '220px',
+                display: 'flex',
+                alignItems: 'center',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderRadius: '10px',
+                paddingLeft: '0.8rem',
               }}
-            />
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  targetMode === 'student'
+                    ? 'ค้นหา Card ID, รหัสนักเรียน, ชื่อ-นามสกุล หรือ RFID UID...'
+                    : 'ค้นหา Merchant ID, รหัสร้าน (M-001), ชื่อร้าน หรือล็อค...'
+                }
+                style={{
+                  flex: 1,
+                  padding: '0.62rem 0.7rem',
+                  border: 'none',
+                  outline: 'none',
+                  background: 'transparent',
+                  fontSize: '0.88rem',
+                  color: '#0f172a',
+                }}
+              />
+            </div>
+
+            <div style={{ position: 'relative' }}>
+              {filterOpen && (
+                <div
+                  onClick={() => setFilterOpen(false)}
+                  style={{ position: 'fixed', inset: 0, zIndex: 20 }}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setFilterOpen((prev) => !prev)}
+                style={{
+                  position: 'relative',
+                  zIndex: 21,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.62rem 0.95rem',
+                  borderRadius: '10px',
+                  border: statusFilter !== 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                  background: statusFilter !== 'all' ? '#eff6ff' : '#ffffff',
+                  color: statusFilter !== 'all' ? '#1d4ed8' : '#334155',
+                  fontSize: '0.86rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                <span>
+                  {statusFilter === 'all'
+                    ? 'ตัวกรอง'
+                    : statusFilter === 'active'
+                      ? 'ใช้งานได้ (Active)'
+                      : statusFilter === 'suspended'
+                        ? 'ระงับชั่วคราว (Suspended)'
+                        : targetMode === 'student'
+                          ? 'ปิดใช้งาน (Deactivated)'
+                          : 'ปิดใช้งาน (Inactive)'}
+                </span>
+                <span style={{ fontSize: '0.72rem' }}>▾</span>
+              </button>
+
+              {filterOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    zIndex: 30,
+                    minWidth: '215px',
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '12px',
+                    boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+                    padding: '0.35rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.15rem',
+                  }}
+                >
+                  {(
+                    [
+                      { key: 'all', label: 'ทั้งหมด' },
+                      { key: 'active', label: 'ใช้งานได้ (Active)' },
+                      { key: 'suspended', label: 'ระงับชั่วคราว (Suspended)' },
+                      {
+                        key: 'deactivated',
+                        label:
+                          targetMode === 'student'
+                            ? 'ปิดใช้งาน (Deactivated)'
+                            : 'ปิดใช้งาน (Inactive)',
+                      },
+                    ] as Array<{ key: StatusFilter; label: string }>
+                  ).map((opt) => {
+                    const active = statusFilter === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter(opt.key);
+                          setFilterOpen(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.5rem 0.72rem',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: active ? '#eff6ff' : 'transparent',
+                          color: active ? '#1d4ed8' : '#334155',
+                          fontSize: '0.84rem',
+                          fontWeight: active ? 700 : 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        {active && <span>✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
