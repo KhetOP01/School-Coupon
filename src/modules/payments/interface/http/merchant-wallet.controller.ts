@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Headers,
   HttpCode,
   HttpStatus,
   Inject,
+  Put,
   Query,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -373,6 +375,62 @@ export class MerchantWalletController {
         createdBy: row.created_by,
         createdAt: row.created_at.toISOString(),
       })),
+    };
+  }
+
+  @Put('payout-account')
+  @HttpCode(HttpStatus.OK)
+  async updatePayoutAccount(
+    @Headers('authorization') authHeader: string | undefined,
+    @Body()
+    body: {
+      bankName?: string;
+      accountNumber?: string;
+      accountName?: string;
+    },
+  ) {
+    const merchantId = this.authenticateMerchant(authHeader);
+    const bankName = typeof body?.bankName === 'string' ? body.bankName.trim().slice(0, 100) : '';
+    const accountNumber =
+      typeof body?.accountNumber === 'string' ? body.accountNumber.trim().slice(0, 50) : '';
+    const accountName =
+      typeof body?.accountName === 'string' ? body.accountName.trim().slice(0, 150) : '';
+
+    if (!bankName || !accountNumber) {
+      throw new BadRequestException({
+        code: 'INVALID_PAYOUT_ACCOUNT',
+        message: 'กรุณาเลือกธนาคาร/พร้อมเพย์ และกรอกเลขที่บัญชีให้ครบถ้วน',
+      });
+    }
+
+    const updated = await this.db.pool.query<{
+      payout_bank_name: string | null;
+      payout_account_number: string | null;
+      payout_account_name: string | null;
+    }>(
+      `UPDATE merchants
+       SET payout_bank_name = $1,
+           payout_account_number = $2,
+           payout_account_name = $3
+       WHERE id = $4
+       RETURNING payout_bank_name, payout_account_number, payout_account_name`,
+      [bankName, accountNumber, accountName || null, merchantId],
+    );
+
+    if (updated.rowCount === 0) {
+      throw new UnauthorizedException({
+        code: 'AUTHENTICATION_REQUIRED',
+        message: 'ไม่พบบัญชีร้านค้า',
+      });
+    }
+
+    const row = updated.rows[0];
+    return {
+      payoutAccount: {
+        bankName: row.payout_bank_name,
+        accountNumber: row.payout_account_number,
+        accountName: row.payout_account_name,
+      },
     };
   }
 }

@@ -500,24 +500,82 @@ export default function MerchantWalletManagement({
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
-          <button
-            type="button"
-            onClick={() => void loadWallets()}
-            style={{
-              padding: '0.55rem 0.95rem',
-              borderRadius: '9px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#334155',
-              fontSize: '0.84rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            รีเฟรชยอด
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={items.length === 0}
+          onClick={() => {
+            const today = new Date().toISOString().slice(0, 10);
+            const headers = [
+              'รหัสร้านค้า',
+              'ชื่อร้านค้า',
+              'ล็อค',
+              'สถานะ',
+              'ค่าที่/เดือน (บาท)',
+              'เงินเข้าทั้งหมด (บาท)',
+              'หักค่าที่สะสม (บาท)',
+              'เบิกออกแล้ว (บาท)',
+              'ยอดคงเหลือเบิกได้ (บาท)',
+              'ธนาคารรับโอน',
+              'เลขที่บัญชี',
+              'ชื่อบัญชี',
+            ];
+            const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const lines = [
+              headers.map(escape).join(','),
+              ...items.map((m) =>
+                [
+                  m.merchantCode,
+                  m.name,
+                  m.stallCode ?? '',
+                  m.status,
+                  m.effectiveMonthlyRent.toFixed(2),
+                  m.totalSales.toFixed(2),
+                  m.totalRentDeducted.toFixed(2),
+                  m.totalWithdrawn.toFixed(2),
+                  m.availableBalance.toFixed(2),
+                  m.payoutBankName ?? '',
+                  m.payoutAccountNumber ?? '',
+                  m.payoutAccountName ?? '',
+                ]
+                  .map(escape)
+                  .join(','),
+              ),
+            ];
+            const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], {
+              type: 'text/csv;charset=utf-8;',
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `merchant-wallets-${today}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.5rem 0.95rem',
+            borderRadius: '10px',
+            border: '1px solid #a7f3d0',
+            background: items.length === 0 ? '#f1f5f9' : '#ecfdf5',
+            color: items.length === 0 ? '#94a3b8' : '#047857',
+            fontSize: '0.82rem',
+            fontWeight: 700,
+            cursor: items.length === 0 ? 'not-allowed' : 'pointer',
+          }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="m8 13 4 4" />
+            <path d="m12 13-4 4" />
+            <path d="M14 15h3" />
+          </svg>
+          <span>Export Excel</span>
+        </button>
       </div>
 
       {/* KPI Cards */}

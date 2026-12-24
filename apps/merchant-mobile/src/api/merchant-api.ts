@@ -15,7 +15,7 @@ export class MerchantApiClient {
   private token: string | null;
 
   constructor(options?: { baseUrl?: string; merchantId?: string }) {
-    this.baseUrl = options?.baseUrl ?? 'http://192.168.1.53';
+    this.baseUrl = options?.baseUrl ?? 'http://192.168.1.89';
     this.merchantId = options?.merchantId ?? '1'; // Default test merchant
     this.token = null;
   }
@@ -296,6 +296,39 @@ export class MerchantApiClient {
 
     const data = (await res.json()) as { menus?: MerchantMenuItem[] };
     return Array.isArray(data.menus) ? data.menus : menus;
+  }
+
+  /**
+   * บันทึกหรือแก้ไขบัญชีรับโอนเงินของร้านค้า (ซิงก์กับหน้า Admin)
+   */
+  async updatePayoutAccount(payload: {
+    bankName: string;
+    accountNumber: string;
+    accountName?: string;
+  }): Promise<{
+    bankName: string | null;
+    accountNumber: string | null;
+    accountName: string | null;
+  }> {
+    const res = await fetch(`${this.baseUrl}/merchant/wallet/payout-account`, {
+      method: 'PUT',
+      headers: this.headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `บันทึกบัญชีรับโอนไม่สำเร็จ (${res.status})`);
+    }
+
+    const data = (await res.json()) as {
+      payoutAccount: {
+        bankName: string | null;
+        accountNumber: string | null;
+        accountName: string | null;
+      };
+    };
+    return data.payoutAccount;
   }
 }
 

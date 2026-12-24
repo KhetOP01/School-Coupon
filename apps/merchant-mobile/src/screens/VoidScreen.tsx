@@ -104,7 +104,7 @@ export function VoidScreen({ recentPayments = [], onVoidSuccess }: VoidScreenPro
         <VoidWalletIcon />
         <View style={styles.titleTextWrap}>
           <Text style={styles.title}>ยกเลิกรายการชำระเงิน</Text>
-          <Text style={styles.subtitle}>UC-06: ยกเลิกและคืนเงินเข้าบัตรนักเรียน</Text>
+          <Text style={styles.subtitle}>ยกเลิกและคืนเงินเข้าบัตรนักเรียน</Text>
         </View>
         <TouchableOpacity
           style={styles.infoIconBtn}

@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -16,6 +20,18 @@ import {
   MerchantWalletOverviewResponse,
   PaymentResponse,
 } from '../types';
+
+const BANK_OPTIONS = [
+  'ธนาคารกสิกรไทย (KBANK)',
+  'ธนาคารกรุงไทย (KTB)',
+  'ธนาคารไทยพาณิชย์ (SCB)',
+  'ธนาคารกรุงเทพ (BBL)',
+  'ธนาคารกรุงศรีอยุธยา (BAY)',
+  'ธนาคารทหารไทยธนชาต (TTB)',
+  'ธนาคารออมสิน (GSB)',
+  'ธนาคารเพื่อการเกษตรฯ (BAAC)',
+  'พร้อมเพย์ (PromptPay)',
+] as const;
 
 interface SummaryScreenProps {
   merchantId: number;
@@ -89,6 +105,51 @@ export function SummaryScreen({
   const [dailyItems, setDailyItems] = useState<MerchantWalletDailyItem[]>([]);
   const [allLedgerItems, setAllLedgerItems] = useState<MerchantWalletLedgerItem[]>([]);
   const [selectedDailyItem, setSelectedDailyItem] = useState<MerchantWalletDailyItem | null>(null);
+  const [payoutModalVisible, setPayoutModalVisible] = useState(false);
+  const [bankDropdownOpen, setBankDropdownOpen] = useState(false);
+  const [draftBankName, setDraftBankName] = useState('');
+  const [draftAccountNumber, setDraftAccountNumber] = useState('');
+  const [draftAccountName, setDraftAccountName] = useState('');
+  const [savingPayout, setSavingPayout] = useState(false);
+
+  function openPayoutEditor() {
+    setDraftBankName(overview?.payoutAccount.bankName ?? '');
+    setDraftAccountNumber(overview?.payoutAccount.accountNumber ?? '');
+    setDraftAccountName(overview?.payoutAccount.accountName ?? '');
+    setPayoutModalVisible(true);
+  }
+
+  async function handleSavePayoutAccount() {
+    if (!draftBankName.trim() || !draftAccountNumber.trim()) {
+      Alert.alert('ข้อมูลไม่ครบ', 'กรุณาเลือกธนาคาร/พร้อมเพย์ และกรอกเลขที่บัญชี');
+      return;
+    }
+    setSavingPayout(true);
+    try {
+      const updated = await merchantApi.updatePayoutAccount({
+        bankName: draftBankName.trim(),
+        accountNumber: draftAccountNumber.trim(),
+        accountName: draftAccountName.trim(),
+      });
+      setOverview((prev) =>
+        prev
+          ? {
+              ...prev,
+              payoutAccount: updated,
+            }
+          : prev,
+      );
+      setPayoutModalVisible(false);
+      Alert.alert('บันทึกสำเร็จ', 'อัปเดตบัญชีรับโอนเงินเรียบร้อยแล้ว (ซิงก์กับหน้า Admin แล้ว)');
+    } catch (err: unknown) {
+      Alert.alert(
+        'เกิดข้อผิดพลาด',
+        err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลบัญชีได้',
+      );
+    } finally {
+      setSavingPayout(false);
+    }
+  }
 
   const loadWalletData = useCallback(
     async (isPullRefresh = false) => {
@@ -268,11 +329,31 @@ export function SummaryScreen({
       <View style={styles.detailCard}>
         <View style={styles.detailHeader}>
           <Text style={styles.detailTitle}>บัญชีรับโอนเงินของร้าน</Text>
-          {overview?.merchant.stallCode ? (
-            <View style={styles.stallBadge}>
-              <Text style={styles.stallBadgeText}>ล็อค {overview.merchant.stallCode}</Text>
-            </View>
-          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {overview?.merchant.stallCode ? (
+              <View style={styles.stallBadge}>
+                <Text style={styles.stallBadgeText}>ล็อค {overview.merchant.stallCode}</Text>
+              </View>
+            ) : null}
+            {!isOffline && overview ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={openPayoutEditor}
+                style={{
+                  backgroundColor: '#EFF6FF',
+                  borderWidth: 1,
+                  borderColor: '#BFDBFE',
+                  borderRadius: 10,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#1D4ED8' }}>
+                  {overview.payoutAccount.accountNumber ? 'แก้ไข' : 'เพิ่มบัญชี'}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
         <View style={styles.headerDivider} />
         {overview?.payoutAccount.accountNumber ? (
@@ -290,10 +371,222 @@ export function SummaryScreen({
         ) : (
           <Text style={styles.payoutEmpty}>
             {overview
-              ? 'ยังไม่ได้ผูกบัญชีธนาคารสำหรับโอนเงิน (ติดต่อฝ่ายบัญชีโรงเรียนเพื่อเพิ่มบัญชี)'
+              ? 'ยังไม่ได้ผูกบัญชีธนาคารสำหรับโอนเงิน (กดปุ่ม "เพิ่มบัญชี" ด้านบนเพื่อกรอกได้เอง)'
               : 'เชื่อมต่ออินเทอร์เน็ตเพื่อตรวจสอบข้อมูลบัญชีรับโอน'}
           </Text>
         )}
+
+        {/* Payout Account Edit Modal */}
+        <Modal
+          visible={payoutModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setPayoutModalVisible(false)}
+        >
+          <KeyboardAvoidingView
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(15, 23, 42, 0.5)',
+              justifyContent: 'center',
+              padding: 18,
+            }}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          >
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 18,
+                padding: 18,
+              }}
+            >
+              <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A', marginBottom: 12 }}>
+                บัญชีรับโอนเงินของร้าน
+              </Text>
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                ธนาคาร / พร้อมเพย์
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setBankDropdownOpen(true)}
+                style={{
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 11,
+                  backgroundColor: '#F8FAFC',
+                  marginBottom: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: draftBankName ? '#0F172A' : '#94A3B8',
+                    fontWeight: draftBankName ? '600' : '400',
+                    flex: 1,
+                  }}
+                  numberOfLines={1}
+                >
+                  {draftBankName || 'เลือกธนาคารหรือพร้อมเพย์'}
+                </Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginLeft: 8 }}>▼</Text>
+              </TouchableOpacity>
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                เลขที่บัญชี / เบอร์พร้อมเพย์
+              </Text>
+              <TextInput
+                style={{
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  backgroundColor: '#F8FAFC',
+                  marginBottom: 10,
+                }}
+                value={draftAccountNumber}
+                onChangeText={setDraftAccountNumber}
+                placeholder="เช่น 123-4-56789-0"
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 4 }}>
+                ชื่อบัญชี (ถ้ามี)
+              </Text>
+              <TextInput
+                style={{
+                  borderWidth: 1,
+                  borderColor: '#CBD5E1',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  backgroundColor: '#F8FAFC',
+                  marginBottom: 14,
+                }}
+                value={draftAccountName}
+                onChangeText={setDraftAccountName}
+                placeholder="เช่น ป้าแดง ใจดี"
+              />
+
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  onPress={() => setPayoutModalVisible(false)}
+                  activeOpacity={0.8}
+                  style={{
+                    flex: 1,
+                    backgroundColor: '#F1F5F9',
+                    borderRadius: 12,
+                    paddingVertical: 11,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ color: '#475569', fontSize: 14, fontWeight: '700' }}>ยกเลิก</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => void handleSavePayoutAccount()}
+                  disabled={savingPayout}
+                  activeOpacity={0.85}
+                  style={{
+                    flex: 1.4,
+                    backgroundColor: '#13429D',
+                    borderRadius: 12,
+                    paddingVertical: 11,
+                    alignItems: 'center',
+                  }}
+                >
+                  {savingPayout ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
+                      บันทึกบัญชี
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+
+        {/* Bank Dropdown Modal */}
+        <Modal
+          visible={bankDropdownOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setBankDropdownOpen(false)}
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => setBankDropdownOpen(false)}
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(15, 23, 42, 0.5)',
+              justifyContent: 'center',
+              padding: 18,
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 18,
+                padding: 16,
+                maxHeight: '70%',
+              }}
+              onStartShouldSetResponder={() => true}
+            >
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 10 }}>
+                เลือกธนาคาร / พร้อมเพย์
+              </Text>
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {BANK_OPTIONS.map((option) => {
+                  const selected = draftBankName === option;
+                  return (
+                    <TouchableOpacity
+                      key={option}
+                      activeOpacity={0.75}
+                      onPress={() => {
+                        setDraftBankName(option);
+                        setBankDropdownOpen(false);
+                      }}
+                      style={{
+                        paddingVertical: 12,
+                        paddingHorizontal: 12,
+                        borderRadius: 10,
+                        marginBottom: 6,
+                        backgroundColor: selected ? '#EFF6FF' : '#F8FAFC',
+                        borderWidth: 1,
+                        borderColor: selected ? '#2563EB' : '#E2E8F0',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          fontWeight: selected ? '700' : '500',
+                          color: selected ? '#1D4ED8' : '#0F172A',
+                        }}
+                      >
+                        {option}
+                      </Text>
+                      {selected ? (
+                        <Text style={{ fontSize: 14, color: '#1D4ED8', fontWeight: '800' }}>✓</Text>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </TouchableOpacity>
+        </Modal>
       </View>
 
       {/* Recent Central Ledger History Card */}

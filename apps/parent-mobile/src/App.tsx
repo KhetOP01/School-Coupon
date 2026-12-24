@@ -2,7 +2,7 @@ import { SARABUN_FONTS } from './theme/sarabun';
 import React, { useEffect, useState } from 'react';
 import { registerRootComponent } from 'expo';
 import { useFonts } from 'expo-font';
-import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from './screens/HomeScreen';
 import { TopUpScreen } from './screens/TopUpScreen';
@@ -163,6 +163,18 @@ function ParentApp() {
   const [currentScreen, setCurrentScreen] = useState<ScreenType>('home');
   const [students, setStudents] = useState<StudentProfile[]>(INITIAL_STUDENTS);
   const [selectedStudentId, setSelectedStudentId] = useState<number>(1);
+  const [keyboardVisible, setKeyboardVisible] = useState<boolean>(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const student = students.find((s) => s.id === selectedStudentId) ?? students[0];
 
@@ -280,7 +292,7 @@ function ParentApp() {
     );
   }
 
-  const showBottomNav = currentScreen !== 'topup';
+  const showBottomNav = currentScreen !== 'topup' && !keyboardVisible;
   const usesBlueHeader =
     currentScreen === 'home' ||
     currentScreen === 'history' ||

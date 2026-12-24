@@ -16,7 +16,7 @@ export class ParentApiClient {
   private token: string | null;
 
   constructor(options?: { baseUrl?: string; parentId?: string }) {
-    this.baseUrl = options?.baseUrl ?? 'http://192.168.1.53'; // LAN IP for Expo Go
+    this.baseUrl = options?.baseUrl ?? 'http://192.168.1.89'; // LAN IP for Expo Go
     this.parentId = options?.parentId ?? 'parent-1';
     this.token = null;
   }
@@ -255,6 +255,63 @@ export class ParentApiClient {
 
     return (await res.json()) as FreezeCardResponse;
   }
+
+  /**
+   * ดูรายการคำขอคืนเงิน/ถอนเงินของนักเรียน
+   */
+  async getRefundRequests(studentId: number): Promise<ParentRefundRequestItem[]> {
+    const res = await fetch(`${this.baseUrl}/parent/students/${studentId}/refund-requests`, {
+      headers: this.headers,
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `ไม่สามารถโหลดคำขอคืนเงินได้ (${res.status})`);
+    }
+
+    const data = (await res.json()) as { items?: ParentRefundRequestItem[] };
+    return data.items ?? [];
+  }
+
+  /**
+   * ส่งคำขอคืนเงิน/ถอนเงินไปยัง Admin
+   */
+  async createRefundRequest(
+    studentId: number,
+    payload: {
+      requestType: 'WITHDRAW' | 'DEPARTURE';
+      amount?: string;
+      reason?: string;
+      payoutMethod: 'CASH' | 'BANK_TRANSFER';
+      bankInfo?: string;
+    },
+  ): Promise<ParentRefundRequestItem> {
+    const res = await fetch(`${this.baseUrl}/parent/students/${studentId}/refund-requests`, {
+      method: 'POST',
+      headers: this.headers,
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(err.message ?? `ส่งคำขอคืนเงินไม่สำเร็จ (${res.status})`);
+    }
+
+    return (await res.json()) as ParentRefundRequestItem;
+  }
+}
+
+export interface ParentRefundRequestItem {
+  id: number;
+  studentId: number;
+  requestType: 'WITHDRAW' | 'DEPARTURE';
+  amount: string;
+  reason: string | null;
+  payoutMethod: 'CASH' | 'BANK_TRANSFER';
+  bankInfo: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  adminNote: string | null;
+  createdAt: string;
 }
 
 export const parentApi = new ParentApiClient();

@@ -34,6 +34,7 @@ import { FreezeCardController } from './interface/http/freeze-card.controller';
 import { ParentAuthController } from './interface/http/parent-auth.controller';
 import { ParentSpendingHistoryController } from './interface/http/parent-spending-history.controller';
 import { RefundStudentController } from './interface/http/refund-student.controller';
+import { RefundRequestsController } from './interface/http/refund-requests.controller';
 import { ReissueRfidCardController } from './interface/http/reissue-rfid-card.controller';
 import { StaffAuthGuard } from './interface/http/staff-auth.guard';
 import { TopUpWalletController } from './interface/http/top-up-wallet.controller';
@@ -52,6 +53,7 @@ export const PARENT_STUDENT_ACCESS = Symbol('PARENT_STUDENT_ACCESS');
     FreezeCardController,
     UnfreezeCardController,
     RefundStudentController,
+    RefundRequestsController,
     TopUpWalletController,
     DailyLimitController,
     AdminQueryController,

@@ -27,6 +27,9 @@ interface StudentRow {
   current_daily_limit: string;
   next_daily_limit: string;
   departed_at: Date | null;
+  grade_level: string | null;
+  classroom: string | null;
+  departure_reason: string | null;
   card_id: number | null;
   rfid_uid: string | null;
   card_status: string | null;
@@ -52,20 +55,33 @@ export class AdminQueryController {
   ) {}
 
   @Get('students')
-  async listStudents(@Query('search') search?: string) {
+  async listStudents(
+    @Query('search') search?: string,
+    @Query('gradeLevel') gradeLevel?: string,
+  ) {
     const trimmed = search?.trim();
+    const trimmedGrade = gradeLevel?.trim().toUpperCase();
     const params: unknown[] = [];
-    let whereClause = '';
+    const conditions: string[] = [];
 
     if (trimmed) {
       params.push(`%${trimmed}%`);
-      whereClause = `
-        WHERE s.student_code ILIKE $1
-           OR s.first_name ILIKE $1
-           OR s.last_name ILIKE $1
-           OR c.rfid_uid ILIKE $1
-      `;
+      const idx = params.length;
+      conditions.push(`(
+        s.student_code ILIKE $${idx}
+        OR s.first_name ILIKE $${idx}
+        OR s.last_name ILIKE $${idx}
+        OR c.rfid_uid ILIKE $${idx}
+        OR COALESCE(s.classroom, '') ILIKE $${idx}
+      )`);
     }
+
+    if (trimmedGrade && ['M1', 'M2', 'M3', 'M4', 'M5', 'M6'].includes(trimmedGrade)) {
+      params.push(trimmedGrade);
+      conditions.push(`s.grade_level = $${params.length}`);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const result = await this.db.pool.query<StudentRow>(
       `
@@ -78,6 +94,9 @@ export class AdminQueryController {
         s.current_daily_limit::text AS current_daily_limit,
         s.next_daily_limit::text AS next_daily_limit,
         s.departed_at,
+        s.grade_level,
+        s.classroom,
+        s.departure_reason,
         c.id AS card_id,
         c.rfid_uid,
         c.status AS card_status
@@ -106,6 +125,9 @@ export class AdminQueryController {
         currentDailyLimit: Number(row.current_daily_limit).toFixed(2),
         nextDailyLimit: Number(row.next_daily_limit).toFixed(2),
         departedAt: row.departed_at ? row.departed_at.toISOString() : null,
+        gradeLevel: row.grade_level,
+        classroom: row.classroom,
+        departureReason: row.departure_reason,
         cardId: row.card_id,
         rfidUid: row.rfid_uid,
         cardStatus: row.card_status,

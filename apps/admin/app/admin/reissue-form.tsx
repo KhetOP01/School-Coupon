@@ -24,15 +24,6 @@ interface ApiError {
   message: string;
 }
 
-interface WalletAdjustmentItem {
-  id: string;
-  previousBalance: string;
-  newBalance: string;
-  delta: string;
-  reason: string;
-  createdAt: string;
-}
-
 interface CardReissueFormProps {
   initialStudentId?: number;
   userRole?: 'staff' | 'admin';
@@ -94,8 +85,6 @@ export default function CardReissueForm({
   const [editAdjustmentReason, setEditAdjustmentReason] = useState('');
   const [editError, setEditError] = useState('');
   const [editBusy, setEditBusy] = useState(false);
-  const [adjustments, setAdjustments] = useState<WalletAdjustmentItem[]>([]);
-  const [adjustmentsLoading, setAdjustmentsLoading] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
   const [infoNotice, setInfoNotice] = useState('');
   const [error, setError] = useState('');
@@ -266,25 +255,6 @@ export default function CardReissueForm({
     }, 50);
   }
 
-  const fetchWalletAdjustments = useCallback(async (studentId: number) => {
-    setAdjustmentsLoading(true);
-    try {
-      const response = await fetch(`/admin/students/${studentId}/wallet-adjustments`, {
-        cache: 'no-store',
-      });
-      if (!response.ok) {
-        setAdjustments([]);
-        return;
-      }
-      const data = (await response.json()) as { adjustments?: WalletAdjustmentItem[] };
-      setAdjustments(Array.isArray(data.adjustments) ? data.adjustments : []);
-    } catch {
-      setAdjustments([]);
-    } finally {
-      setAdjustmentsLoading(false);
-    }
-  }, []);
-
   function handleOpenEditModal() {
     if (!preview) {
       return;
@@ -296,9 +266,6 @@ export default function CardReissueForm({
     setEditAdjustmentReason('');
     setEditError('');
     setEditOpen(true);
-    if (isAdmin) {
-      void fetchWalletAdjustments(preview.studentId);
-    }
   }
 
   async function handleSaveStudentProfile(event: FormEvent<HTMLFormElement>) {
@@ -509,7 +476,7 @@ export default function CardReissueForm({
               lineHeight: 1.6,
             }}
           >
-            <strong>ขั้นตอนการออกบัตรทดแทน (UC-01):</strong> (1) ค้นหานักเรียนด้วย Student ID เช่น <code>101</code> หรือคลิกเลือกจากปุ่มตัวอย่างด้านล่าง → (2) ตรวจสอบชื่อ ยอด Wallet และบัตรเดิม → (3) กด <strong>ออกบัตรใหม่</strong> แล้วสแกนหรือสุ่มรหัส RFID UID ใบใหม่ → (4) กด <strong>ยืนยันเปลี่ยนบัตร</strong> ระบบจะอายัดบัตรเดิมและโอนยอดเงินไปบัตรใหม่ทันที
+            <strong>ขั้นตอนการออกบัตรทดแทน:</strong> (1) ค้นหานักเรียนด้วย Student ID เช่น <code>101</code> หรือคลิกเลือกจากปุ่มตัวอย่างด้านล่าง → (2) ตรวจสอบชื่อ ยอด Wallet และบัตรเดิม → (3) กด <strong>ออกบัตรใหม่</strong> แล้วสแกนหรือสุ่มรหัส RFID UID ใบใหม่ → (4) กด <strong>ยืนยันเปลี่ยนบัตร</strong> ระบบจะอายัดบัตรเดิมและโอนยอดเงินไปบัตรใหม่ทันที
           </div>
         )}
 
@@ -1439,77 +1406,6 @@ export default function CardReissueForm({
                 </button>
               </div>
             </form>
-
-            {isAdmin && (
-              <div
-                style={{
-                  marginTop: '1rem',
-                  paddingTop: '0.85rem',
-                  borderTop: '1px solid #e2e8f0',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    color: '#334155',
-                    marginBottom: '0.5rem',
-                  }}
-                >
-                  ประวัติการปรับยอดเงินล่าสุด
-                </div>
-                {adjustmentsLoading ? (
-                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>กำลังโหลดประวัติ...</div>
-                ) : adjustments.length === 0 ? (
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>ยังไม่มีประวัติการปรับยอดเงิน</div>
-                ) : (
-                  <div
-                    style={{
-                      maxHeight: '160px',
-                      overflowY: 'auto',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.45rem',
-                    }}
-                  >
-                    {adjustments.map((item) => {
-                      const deltaNum = Number(item.delta);
-                      const isPositive = deltaNum >= 0;
-                      return (
-                        <div
-                          key={item.id}
-                          style={{
-                            padding: '0.5rem 0.65rem',
-                            borderRadius: '8px',
-                            background: '#f8fafc',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.78rem',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 600 }}>
-                            <span style={{ color: '#0f172a' }}>
-                              ฿{item.previousBalance} → ฿{item.newBalance}{' '}
-                              <span style={{ color: isPositive ? '#16a34a' : '#dc2626' }}>
-                                ({isPositive ? `+${item.delta}` : item.delta})
-                              </span>
-                            </span>
-                            <span style={{ color: '#64748b', fontWeight: 400 }}>
-                              {new Date(item.createdAt).toLocaleString('th-TH', {
-                                dateStyle: 'short',
-                                timeStyle: 'short',
-                              })}
-                            </span>
-                          </div>
-                          <div style={{ color: '#475569', marginTop: '0.2rem' }}>
-                            เหตุผล: {item.reason}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
       )}

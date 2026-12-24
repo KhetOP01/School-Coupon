@@ -24,7 +24,7 @@ const SEED_STUDENTS: StudentItem[] = [
     cardId: 101,
     rfidUid: 'UC01-AC11-OLD',
     cardStatus: 'active',
-    note: 'นักเรียนทั่วไป (เหมาะสำหรับทดสอบออกบัตรใหม่ UC-01)',
+    note: 'นักเรียนทั่วไป (เหมาะสำหรับทดสอบออกบัตรใหม่)',
   },
   {
     id: 102,
