@@ -1,7 +1,6 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import StatusFilterButton from './status-filter-button';
 
 interface StaffUserItem {
   id: number;
@@ -93,10 +92,6 @@ export default function StaffUserManagement({ currentUsername }: StaffUserManage
       );
     });
   }, [users, search, statusFilter]);
-
-  function toggleStatusFilter(next: Exclude<UserStatusFilter, 'all'>) {
-    setStatusFilter((prev) => (prev === next ? 'all' : next));
-  }
 
   async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

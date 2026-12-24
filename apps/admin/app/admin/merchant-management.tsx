@@ -2,7 +2,6 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import StallManagement from './stall-management';
-import StatusFilterButton from './status-filter-button';
 
 interface AdminMerchantItem {
   id: number;
@@ -232,10 +231,6 @@ export default function MerchantManagement() {
     statusFilter === 'all'
       ? merchants
       : merchants.filter((m) => m.status === statusFilter);
-
-  function toggleStatusFilter(next: Exclude<MerchantStatusFilter, 'all'>) {
-    setStatusFilter((prev) => (prev === next ? 'all' : next));
-  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>

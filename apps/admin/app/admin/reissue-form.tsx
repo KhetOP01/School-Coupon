@@ -57,7 +57,6 @@ const ALL_STUDENTS: KnownStudent[] = [
 export default function CardReissueForm({
   initialStudentId,
   userRole = 'staff',
-  onBackToDirectory,
   onGoToCardManagement,
 }: CardReissueFormProps) {
   const isAdmin = userRole === 'admin';
