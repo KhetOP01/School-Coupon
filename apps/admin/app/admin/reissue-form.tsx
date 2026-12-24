@@ -61,15 +61,15 @@ export default function CardReissueForm({
   onGoToCardManagement,
 }: CardReissueFormProps) {
   const isAdmin = userRole === 'admin';
+  const [allStudents, setAllStudents] = useState<KnownStudent[]>([]);
   const [searchInput, setSearchInput] = useState(
-    initialStudentId ? String(initialStudentId) : '101',
+    initialStudentId ? String(initialStudentId) : '',
   );
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [preview, setPreview] = useState<CardReissuePreview | null>(null);
   const [rfidUid, setRfidUid] = useState('');
   const [reissueOpen, setReissueOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [newStudentOpen, setNewStudentOpen] = useState(false);
   const [newStudentCode, setNewStudentCode] = useState('');
   const [newFirstName, setNewFirstName] = useState('');
@@ -93,22 +93,65 @@ export default function CardReissueForm({
   const rfidInputRef = useRef<HTMLInputElement>(null);
   const searchWrapperRef = useRef<HTMLDivElement>(null);
 
+  const loadDirectoryStudents = useCallback(async () => {
+    try {
+      const response = await fetch('/admin/students', { cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = (await response.json()) as {
+        students?: Array<{
+          id: number;
+          studentCode: string;
+          firstName: string;
+          lastName: string;
+          walletBalance: string;
+          cardId: number | null;
+          rfidUid: string | null;
+          cardStatus: string | null;
+        }>;
+      };
+      if (Array.isArray(payload.students)) {
+        setAllStudents(
+          payload.students.map((s) => ({
+            id: String(s.id),
+            code: s.studentCode,
+            name: `${s.firstName} ${s.lastName}`.trim(),
+            cardId: s.cardId ?? 0,
+            rfid: s.rfidUid ?? '',
+            bal: Number(s.walletBalance || 0).toFixed(2),
+            balanceNum: Number(s.walletBalance || 0),
+            status:
+              s.cardStatus === 'active' || s.cardStatus === 'suspended' || s.cardStatus === 'deactivated'
+                ? s.cardStatus
+                : 'deactivated',
+          })),
+        );
+      }
+    } catch {
+      // Keep fallback empty list on error
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDirectoryStudents();
+  }, [loadDirectoryStudents]);
+
   const matchingStudents = useMemo(() => {
+    const source = allStudents.length > 0 ? allStudents : ALL_STUDENTS;
     const query = searchInput.trim().toLowerCase();
     if (!query) {
-      return ALL_STUDENTS;
+      return source;
     }
     if (/^\d+$/.test(query)) {
-      return ALL_STUDENTS.filter((item) => item.id.startsWith(query));
+      return source.filter((item) => item.id.startsWith(query) || item.code.toLowerCase().includes(query));
     }
-    return ALL_STUDENTS.filter(
+    return source.filter(
       (item) =>
         item.id.startsWith(query) ||
         item.code.toLowerCase().includes(query) ||
         item.name.toLowerCase().includes(query) ||
         item.rfid.toLowerCase().includes(query),
     );
-  }, [searchInput]);
+  }, [allStudents, searchInput]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -120,20 +163,24 @@ export default function CardReissueForm({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const resolveStudentId = useCallback((rawInput: string): string => {
-    const trimmed = rawInput.trim();
-    if (/^[1-9]\d*$/.test(trimmed)) {
-      return trimmed;
-    }
-    const lower = trimmed.toLowerCase();
-    const matched = ALL_STUDENTS.find(
-      (item) =>
-        item.code.toLowerCase() === lower ||
-        item.name.toLowerCase().includes(lower) ||
-        item.rfid.toLowerCase() === lower,
-    );
-    return matched ? matched.id : trimmed;
-  }, []);
+  const resolveStudentId = useCallback(
+    (rawInput: string): string => {
+      const trimmed = rawInput.trim();
+      if (/^[1-9]\d*$/.test(trimmed)) {
+        return trimmed;
+      }
+      const source = allStudents.length > 0 ? allStudents : ALL_STUDENTS;
+      const lower = trimmed.toLowerCase();
+      const matched = source.find(
+        (item) =>
+          item.code.toLowerCase() === lower ||
+          item.name.toLowerCase().includes(lower) ||
+          item.rfid.toLowerCase() === lower,
+      );
+      return matched ? matched.id : trimmed;
+    },
+    [allStudents],
+  );
 
   const fetchPreviewById = useCallback(async (targetId: string) => {
     setError('');
@@ -186,7 +233,11 @@ export default function CardReissueForm({
   }, []);
 
   useEffect(() => {
-    void fetchPreviewById(initialStudentId ? String(initialStudentId) : '101');
+    if (initialStudentId) {
+      void fetchPreviewById(String(initialStudentId));
+    } else {
+      setPreview(null);
+    }
   }, [initialStudentId, fetchPreviewById]);
 
   async function lookupStudent(event: FormEvent<HTMLFormElement>) {
@@ -436,49 +487,8 @@ export default function CardReissueForm({
               </svg>
               <span>ออกบัตรใหม่</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setGuideOpen((prev) => !prev)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                padding: '0.42rem 0.85rem',
-                borderRadius: '10px',
-                border: '1px solid #e2e8f0',
-                background: guideOpen ? '#eff6ff' : '#f8fafc',
-                color: guideOpen ? '#1d4ed8' : '#334155',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z" />
-              </svg>
-              <span>คู่มือการใช้งาน</span>
-              <span>›</span>
-            </button>
           </div>
         </div>
-
-        {guideOpen && (
-          <div
-            style={{
-              marginBottom: '1rem',
-              padding: '0.8rem 1rem',
-              borderRadius: '10px',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              fontSize: '0.82rem',
-              color: '#334155',
-              lineHeight: 1.6,
-            }}
-          >
-            <strong>ขั้นตอนการออกบัตรทดแทน:</strong> (1) ค้นหานักเรียนด้วย Student ID เช่น <code>101</code> หรือคลิกเลือกจากปุ่มตัวอย่างด้านล่าง → (2) ตรวจสอบชื่อ ยอด Wallet และบัตรเดิม → (3) กด <strong>ออกบัตรใหม่</strong> แล้วสแกนหรือสุ่มรหัส RFID UID ใบใหม่ → (4) กด <strong>ยืนยันเปลี่ยนบัตร</strong> ระบบจะอายัดบัตรเดิมและโอนยอดเงินไปบัตรใหม่ทันที
-          </div>
-        )}
 
         {/* Search Bar with Live Autocomplete Dropdown */}
         <form
@@ -1110,42 +1120,13 @@ export default function CardReissueForm({
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '0.75rem',
           paddingTop: '0.2rem',
         }}
       >
-        <button
-          type="button"
-          onClick={() => {
-            if (onBackToDirectory) {
-              onBackToDirectory();
-            } else {
-              setPreview(null);
-              setSearchInput('');
-            }
-          }}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.55rem 1.05rem',
-            borderRadius: '10px',
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
-            color: '#334155',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
-          }}
-        >
-          <span>←</span>
-          <span>กลับไปหน้าค้นหา</span>
-        </button>
-
         {preview && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
@@ -1470,6 +1451,7 @@ export default function CardReissueForm({
                 setNewFirstName('');
                 setNewLastName('');
                 setNewRfidUid('');
+                void loadDirectoryStudents();
                 if (payload.studentId) {
                   setSearchInput(String(payload.studentId));
                   await fetchPreviewById(String(payload.studentId));

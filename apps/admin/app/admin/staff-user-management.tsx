@@ -26,6 +26,7 @@ export default function StaffUserManagement({ currentUsername }: StaffUserManage
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<UserStatusFilter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -261,39 +262,106 @@ export default function StaffUserManagement({ currentUsername }: StaffUserManage
               เพิ่มบัญชีเจ้าหน้าที่ ปรับสิทธิ์การใช้งาน (Admin / Staff) ระงับบัญชี และรีเซ็ตรหัสผ่าน (เข้าถึงได้เฉพาะ Admin)
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <StatusFilterButton
-              label="ทั้งหมด"
-              value={users.length}
-              bg="#f1f5f9"
-              color="#334155"
-              active={statusFilter === 'all'}
-              onClick={() => setStatusFilter('all')}
-            />
-            <StatusFilterButton
-              label="Admin ใช้งานอยู่"
-              value={adminCount}
-              bg="#eff6ff"
-              color="#1d4ed8"
-              active={statusFilter === 'admin_active'}
-              onClick={() => toggleStatusFilter('admin_active')}
-            />
-            <StatusFilterButton
-              label="Staff ใช้งานอยู่"
-              value={staffCount}
-              bg="#ecfdf5"
-              color="#047857"
-              active={statusFilter === 'staff_active'}
-              onClick={() => toggleStatusFilter('staff_active')}
-            />
-            <StatusFilterButton
-              label="ถูกระงับ"
-              value={suspendedCount}
-              bg="#fef2f2"
-              color="#b91c1c"
-              active={statusFilter === 'suspended'}
-              onClick={() => toggleStatusFilter('suspended')}
-            />
+          <div style={{ position: 'relative' }}>
+            {filterOpen && (
+              <div
+                onClick={() => setFilterOpen(false)}
+                style={{ position: 'fixed', inset: 0, zIndex: 20 }}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setFilterOpen((prev) => !prev)}
+              style={{
+                position: 'relative',
+                zIndex: 21,
+                height: '40px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0 0.95rem',
+                borderRadius: '10px',
+                border: statusFilter !== 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                background: statusFilter !== 'all' ? '#eff6ff' : '#ffffff',
+                color: statusFilter !== 'all' ? '#1d4ed8' : '#334155',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              <span>
+                {statusFilter === 'all'
+                  ? `ตัวกรอง (${users.length})`
+                  : statusFilter === 'admin_active'
+                    ? `Admin ใช้งานอยู่ (${adminCount})`
+                    : statusFilter === 'staff_active'
+                      ? `Staff ใช้งานอยู่ (${staffCount})`
+                      : `ถูกระงับ (${suspendedCount})`}
+              </span>
+              <span style={{ fontSize: '0.72rem' }}>▾</span>
+            </button>
+
+            {filterOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 'calc(100% + 6px)',
+                  zIndex: 30,
+                  minWidth: '205px',
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+                  padding: '0.35rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.15rem',
+                }}
+              >
+                {(
+                  [
+                    { key: 'all', label: `ทั้งหมด (${users.length})` },
+                    { key: 'admin_active', label: `Admin ใช้งานอยู่ (${adminCount})` },
+                    { key: 'staff_active', label: `Staff ใช้งานอยู่ (${staffCount})` },
+                    { key: 'suspended', label: `ถูกระงับ (${suspendedCount})` },
+                  ] as Array<{ key: UserStatusFilter; label: string }>
+                ).map((opt) => {
+                  const active = statusFilter === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(opt.key);
+                        setFilterOpen(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '0.5rem 0.72rem',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: active ? '#eff6ff' : 'transparent',
+                        color: active ? '#1d4ed8' : '#334155',
+                        fontSize: '0.84rem',
+                        fontWeight: active ? 700 : 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      {active && <span>✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </section>

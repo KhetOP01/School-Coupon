@@ -27,6 +27,7 @@ export default function MerchantManagement() {
   const [merchants, setMerchants] = useState<AdminMerchantItem[]>([]);
   const [stalls, setStalls] = useState<StallOptionItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<MerchantStatusFilter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -292,71 +293,139 @@ export default function MerchantManagement() {
               gap: '1rem',
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: '1 1 360px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
-                  จัดการร้านค้า (Merchants)
-                </h2>
-                <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#64748b' }}>
-                  เพิ่มร้านค้า แก้ไขชื่อร้าน สถานะ (เปิด/ระงับ) และรีเซ็ต PIN 6 หลัก
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <StatusFilterButton
-                  label="ทั้งหมด"
-                  value={merchants.length}
-                  bg="#f1f5f9"
-                  color="#334155"
-                  active={statusFilter === 'all'}
-                  onClick={() => setStatusFilter('all')}
-                />
-                <StatusFilterButton
-                  label="เปิดใช้งาน"
-                  value={activeCount}
-                  bg="#ecfdf5"
-                  color="#047857"
-                  active={statusFilter === 'active'}
-                  onClick={() => toggleStatusFilter('active')}
-                />
-                <StatusFilterButton
-                  label="ถูกระงับ"
-                  value={suspendedCount}
-                  bg="#fef2f2"
-                  color="#b91c1c"
-                  active={statusFilter === 'suspended'}
-                  onClick={() => toggleStatusFilter('suspended')}
-                />
-                <StatusFilterButton
-                  label="ปิดชั่วคราว"
-                  value={inactiveCount}
-                  bg="#f8fafc"
-                  color="#475569"
-                  active={statusFilter === 'inactive'}
-                  onClick={() => toggleStatusFilter('inactive')}
-                />
+            <div style={{ flex: '1 1 300px' }}>
+              <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
+                จัดการร้านค้า (Merchants)
+              </h2>
+              <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#64748b' }}>
+                เพิ่มร้านค้า แก้ไขชื่อร้าน สถานะ (เปิด/ระงับ) และรีเซ็ต PIN 6 หลัก
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setNotice('');
+                  setCreateOpen(true);
+                }}
+                style={{
+                  padding: '0 1.05rem',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: 'linear-gradient(90deg, #2563eb 0%, #3b82f6 100%)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                  height: '40px',
+                }}
+              >
+                + เพิ่มร้านค้าใหม่
+              </button>
+
+              <div style={{ position: 'relative' }}>
+                {filterOpen && (
+                  <div
+                    onClick={() => setFilterOpen(false)}
+                    style={{ position: 'fixed', inset: 0, zIndex: 20 }}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen((prev) => !prev)}
+                  style={{
+                    position: 'relative',
+                    zIndex: 21,
+                    height: '40px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0 0.95rem',
+                    borderRadius: '10px',
+                    border: statusFilter !== 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                    background: statusFilter !== 'all' ? '#eff6ff' : '#ffffff',
+                    color: statusFilter !== 'all' ? '#1d4ed8' : '#334155',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                  </svg>
+                  <span>
+                    {statusFilter === 'all'
+                      ? `ตัวกรอง (${merchants.length})`
+                      : statusFilter === 'active'
+                        ? `เปิดใช้งาน (${activeCount})`
+                        : statusFilter === 'suspended'
+                          ? `ถูกระงับ (${suspendedCount})`
+                          : `ปิดชั่วคราว (${inactiveCount})`}
+                  </span>
+                  <span style={{ fontSize: '0.72rem' }}>▾</span>
+                </button>
+
+                {filterOpen && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 'calc(100% + 6px)',
+                      zIndex: 30,
+                      minWidth: '185px',
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '12px',
+                      boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+                      padding: '0.35rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.15rem',
+                    }}
+                  >
+                    {(
+                      [
+                        { key: 'all', label: `ทั้งหมด (${merchants.length})` },
+                        { key: 'active', label: `เปิดใช้งาน (${activeCount})` },
+                        { key: 'suspended', label: `ถูกระงับ (${suspendedCount})` },
+                        { key: 'inactive', label: `ปิดชั่วคราว (${inactiveCount})` },
+                      ] as Array<{ key: MerchantStatusFilter; label: string }>
+                    ).map((opt) => {
+                      const active = statusFilter === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => {
+                            setStatusFilter(opt.key);
+                            setFilterOpen(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0.5rem 0.72rem',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: active ? '#eff6ff' : 'transparent',
+                            color: active ? '#1d4ed8' : '#334155',
+                            fontSize: '0.84rem',
+                            fontWeight: active ? 700 : 500,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <span>{opt.label}</span>
+                          {active && <span>✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setError('');
-                setNotice('');
-                setCreateOpen(true);
-              }}
-              style={{
-                padding: '0 1.05rem',
-                borderRadius: '10px',
-                border: 'none',
-                background: 'linear-gradient(90deg, #2563eb 0%, #3b82f6 100%)',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: '0.88rem',
-                cursor: 'pointer',
-                height: '40px',
-              }}
-            >
-              + เพิ่มร้านค้าใหม่
-            </button>
           </section>
 
           {error && !createOpen && !editTarget && (

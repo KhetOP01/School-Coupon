@@ -756,7 +756,9 @@ export default function MerchantWalletManagement({
                 </td>
               </tr>
             ) : (
-              items.map((item) => (
+              items.map((item, rowIndex) => {
+                const openUpward = items.length >= 3 && rowIndex >= items.length - 2;
+                return (
                 <tr key={item.merchantId} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '0.85rem 1rem' }}>
                     <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.name}</div>
@@ -848,7 +850,9 @@ export default function MerchantWalletManagement({
                           style={{
                             position: 'absolute',
                             right: 0,
-                            top: 'calc(100% + 6px)',
+                            ...(openUpward
+                              ? { bottom: 'calc(100% + 6px)' }
+                              : { top: 'calc(100% + 6px)' }),
                             minWidth: '155px',
                             background: '#ffffff',
                             borderRadius: '12px',
@@ -1014,7 +1018,8 @@ export default function MerchantWalletManagement({
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
